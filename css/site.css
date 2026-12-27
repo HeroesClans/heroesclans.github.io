@@ -232,3 +232,6 @@ header::before{content:"";position:absolute;z-index:-1;inset:-20px 0 -26px;backg
 /* Títulos por clan */
 .titles{list-style:none;padding:0;margin:18px 0 0}.titles li{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;letter-spacing:-.06em;line-height:1.08;font-size:clamp(50px,calc(5vw + var(--n)*1vw),150px)}.titles span{color:var(--c)}
 @media(prefers-reduced-motion:reduce){.card,.flip{transition:none}}
+
+/* Sin esto, el navegador pinta de blanco el fondo del botón de Google */
+iframe[src*="accounts.google.com"]{color-scheme:light}
