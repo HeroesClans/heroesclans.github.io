@@ -1,0 +1,11 @@
+{
+  "name": "heroes-clans-web",
+  "version": "8.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "test": "node --test tests/*.test.js",
+    "sync": "node scripts/sync-notion.js"
+  }
+}

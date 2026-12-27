@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HeroesClans</title>
+<meta name="claude:search" content="Web de HeroesClans, una competición de hábitos entre cuatro clanes: Sirius, Arturo, Vega y Antares. Muestra la clasificación de la temporada, las batallas con objetos de cristal en 3D, el calendario, la historia, los premios, los clanes y el formulario de pruebas y un perfil de prueba con hábitos, niveles e insignias. Fondo negro estrellado con vidrio translúcido y una estrella que se rompe al bajar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Cuatro clanes compiten en retos de hábitos. Cada batalla suma puntos para ganar la temporada.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="assets/logos/heroes.webp">
+<link rel="preload" href="assets/manrope.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<canvas id="stars" aria-hidden="true"></canvas>
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs id="lenses"></defs></svg>
+
+<header>
+  <a class="brand" href="#inicio" aria-label="HeroesClans, inicio"><img src="assets/logos/heroes.webp" alt="" width="34" height="34">HeroesClans</a>
+  <nav id="nav" class="glass" aria-label="Principal"></nav>
+  <a id="me" class="glass" href="#perfil"></a>
+</header>
+
+<main id="contenido" tabindex="-1">
+
+<section class="view" data-view="inicio">
+  <div class="hero" id="hero">
+    <div class="stage">
+      <div class="gem">
+        <canvas id="gem" width="960" height="960" role="img" aria-label="Una estrella de cristal que se rompe en cuatro grupos de fragmentos, uno por clan"></canvas>
+        <div id="pins" aria-hidden="true"></div>
+      </div>
+      <div class="copy" id="copy1">
+        <p class="kick" id="hero-kick"></p>
+        <h1 id="hero-title">HeroesClans</h1>
+        <p class="lead" id="hero-lead"></p>
+        <p class="row"><a class="btn" href="#clasificacion">Ver la clasificación</a><a class="btn soft" href="#batallas">Ver las batallas</a></p>
+      </div>
+      <div class="copy" id="copy2">
+        <h2>Una estrella, cuatro clanes</h2>
+        <p class="lead">Cumples un hábito y tu clan suma. Cuatro batallas deciden la temporada.</p>
+        <p class="row"><a class="btn" href="#clanes">Conocer los clanes</a></p>
+      </div>
+      <p class="cue" aria-hidden="true"><i></i></p>
+    </div>
+  </div>
+  <div id="home"></div>
+</section>
+
+<section class="view" data-view="habitos" hidden></section>
+<section class="view" data-view="perfil" hidden></section>
+<section class="view" data-view="historia" hidden></section>
+<section class="view" data-view="batallas" hidden></section>
+<section class="view" data-view="batalla" hidden></section>
+<section class="view" data-view="clasificacion" hidden></section>
+<section class="view" data-view="calendario" hidden></section>
+<section class="view" data-view="heroes" hidden></section>
+<section class="view" data-view="premios" hidden></section>
+<section class="view" data-view="clanes" hidden></section>
+
+<section class="view" data-view="pruebas" hidden>
+  <div class="wrap page proofs">
+    <div class="intro">
+      <p class="kick" id="proof-season"></p>
+      <h1>Entrega tu prueba</h1>
+      <p class="lead">Un solo envío por batalla. Se guarda tu cifra completa, aunque pase del límite.</p>
+      <div class="note" id="proof-state" role="status"></div>
+      <p class="row"><button class="btn soft" id="proof-try" type="button" hidden>Ver el formulario</button></p>
+      <ul class="plain" id="proof-tips"></ul>
+    </div>
+    <form id="proof" class="glass panel" novalidate>
+      <div class="ticket" id="f-batalla"></div><input type="hidden" name="batalla"><p class="err" id="e-batalla"></p>
+      <div class="ticket" id="f-me" hidden></div>
+      <div class="field" id="w-nombre"><label for="nombre">Nombre en Skool</label><input id="nombre" name="nombre" maxlength="80" autocomplete="nickname" aria-describedby="e-nombre"><p class="err" id="e-nombre"></p></div>
+      <fieldset id="w-clan"><legend>Tu clan</legend><div class="clanpick" id="f-clan"></div><p class="err" id="e-clan"></p></fieldset>
+      <div class="field"><label for="resultado">Resultado</label><input id="resultado" name="resultado" inputmode="decimal" maxlength="14" autocomplete="off" aria-describedby="resultado-lee e-resultado"><p class="hint" id="resultado-lee">Solo la cifra. Para quince mil escribe 15.000, no 15.</p><p class="err" id="e-resultado"></p></div>
+      <div class="field"><label for="captura">Capturas</label>
+        <div class="drop" id="drop"><input id="captura" type="file" accept="image/png,image/jpeg,image/webp" multiple aria-describedby="e-captura"><span>Elige las imágenes o suéltalas aquí</span><small>Hasta 5, de 5 MB cada una. PNG, JPG o WebP.</small></div>
+        <ul id="shots"></ul><p class="err" id="e-captura"></p></div>
+      <div class="two">
+        <div class="field"><label for="diversion">Diversión en la batalla <output id="o-diversion">Sin puntuar</output></label><input id="diversion" name="diversion" type="range" min="0" max="10" value="0"><p class="err" id="e-diversion"></p></div>
+        <div class="field"><label for="experiencia">Experiencia en HeroesClans <output id="o-experiencia">Sin puntuar</output></label><input id="experiencia" name="experiencia" type="range" min="0" max="10" value="0"><p class="err" id="e-experiencia"></p></div>
+      </div>
+      <div class="field"><label for="agradece">Agradece a alguien de la comunidad <i>opcional</i></label><textarea id="agradece" name="agradece" rows="2" maxlength="1000"></textarea></div>
+      <div class="field"><label for="mejoras">¿Qué mejorarías de HeroesClans? <i>opcional</i></label><textarea id="mejoras" name="mejoras" rows="3" maxlength="1000"></textarea></div>
+      <input class="trap" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check"><input id="confirmo" name="confirmo" type="checkbox"><span>El resultado es mío y cumple las reglas de la batalla.</span></label><p class="err" id="e-confirmo"></p>
+      <button class="btn wide" id="send" type="submit">Enviar prueba</button>
+      <div id="sent" role="status" tabindex="-1"></div>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><a class="brand" href="#inicio"><img src="assets/logos/heroes.webp" alt="" width="30" height="30">HeroesClans</a><p>Una dinámica de hábitos de la comunidad Heroes Academy.</p><p id="foot"></p></div></footer>
+
+<dialog id="more" class="glass" aria-label="Más apartados"><div id="more-links"></div><button class="btn soft wide" data-close>Cerrar</button></dialog>
+<dialog id="habit" class="glass" aria-label="Hábito"></dialog>
+<div id="cheer" role="status"></div>
+<noscript><p class="wrap">Esta web necesita JavaScript para mostrar la clasificación.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

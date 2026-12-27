@@ -1,0 +1,40 @@
+name: Sincronizar con Notion
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    # Sin la clave guardada en GitHub no hace nada, en vez de fallar cada media hora.
+    env:
+      NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.NOTION_API_KEY != ''
+      - uses: actions/setup-node@v4
+        if: env.NOTION_API_KEY != ''
+        with:
+          node-version: 22
+      - name: Traer los datos de NUEVA WEB
+        if: env.NOTION_API_KEY != ''
+        run: npm run sync
+      - name: Comprobar
+        if: env.NOTION_API_KEY != ''
+        run: npm test
+      - name: Guardar cambios
+        if: env.NOTION_API_KEY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # GitHub no vuelve a publicar la web con los cambios que guarda una tarea, así que hay que pedírselo.
+        run: |
+          git config user.name "heroesclans-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "Actualiza datos desde Notion"
+          git push
+          gh workflow run publicar.yml --ref main

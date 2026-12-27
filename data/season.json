@@ -1,0 +1,11 @@
+{
+  "season": 12, "name": "SPaRKS", "chapter": 0, "provisional": true,
+  "clans": ["Sirius", "Antares", "Arturo", "Vega"],
+  "points": [20, 18, 16, 14],
+  "rounds": [
+    { "id": "gratitud", "scores": [20, 18, 15, 15], "note": "Arturo y Vega empataron en tercer lugar y se repartieron los puntos del tercer y cuarto puesto: 15 para cada uno." },
+    { "id": "deep-work", "scores": [20, 18, 16, 14], "note": "Puntos según el orden provisional de trabajo concentrado." },
+    { "id": "meditacion", "scores": [18, 20, 14, 16], "participants": [3, 6, 5, 2], "averages": [30, 30, 18, 22.5], "unit": "minutos de media", "note": "Antares y Sirius empataron a 30 minutos de media. Antares ganó el desempate con seis participantes válidos frente a tres.", "source": "https://www.skool.com/heroesacademy/resultados-batalla-3-heroesclans-12" },
+    { "id": "pasos", "scores": [14, 16, 20, 18], "participants": [6, 4, 2, 3], "averages": [12904.83, 13125, 14097.5, 14036], "unit": "pasos de media", "note": "Gana el clan con más pasos de media, como se anunció. Todos los clanes cuentan, sin ajuste por número de participantes.", "source": "https://www.skool.com/heroesacademy/resultados-batalla-4-heroesclans-12" }
+  ]
+}

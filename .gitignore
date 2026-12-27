@@ -1,0 +1,7 @@
+.env
+node_modules/
+*.tmp
+# Vídeos en calidad Skool, no hacen falta en la web
+/videos/
+# Habilidades de Claude: llevan direcciones internas de Notion
+/.claude/

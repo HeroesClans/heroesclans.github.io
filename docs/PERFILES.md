@@ -1,0 +1,116 @@
+# Perfiles, hábitos y progresión
+
+Comprobado el 27/12/2026. Lo marcado como **propuesta** se puede cambiar.
+
+## Qué hay hecho
+
+| Parte | Estado |
+|---|---|
+| Pantallas Hábitos y Mi perfil | Funcionan con un perfil de prueba guardado en el navegador |
+| Reglas de XP, niveles, rachas, insignias y fragmentos | `js/habits.js`, con tests |
+| Nombre y clan automáticos en Pruebas, Premios y Clanes | Funciona al entrar |
+| Batalla activa en Pruebas | Sale de las fechas de `data/config.json`; el servidor hace la misma comprobación |
+| Cuentas reales, servidor y sincronización con Notion | Sin hacer. Este documento es el plan |
+
+## Reglas
+
+- **XP (propuesta):** hábito 5, día completo 10, semana cumplida 25, batalla validada 30, reto especial 50. El primer hábito da 10.
+- **Tope diario (propuesta):** cuentan 6 hábitos al día. Con el día completo son 40 XP como máximo.
+- **Niveles (propuesta):** para el nivel n hacen falta 25 × (n − 1) × (n + 2) XP. Nivel 2: 100. Nivel 5: 700. Nivel 10: 2.700.
+- **Semana cumplida:** al menos tres días con hábitos previstos y todos completos.
+- Solo se marca hoy o ayer, según la zona horaria de cada persona.
+- Cambiar los días, pausar o archivar vale desde mañana. El historial no cambia.
+- Los descansos no cortan la racha. Faltar la corta, pero no resta XP.
+- XP, niveles e insignias no afectan a fragmentos, desempates ni batallas.
+
+| Insignia | Condición | Periodo | XP | Repetible |
+|---|---|---|---|---|
+| `primer-habito` | Un hábito hecho | Siempre | 10 | No |
+| `semana-plan` | Una semana cumplida | Lunes a domingo | Los 25 de la semana | Sí |
+| `lectura-20` | 20 sesiones de lectura | Siempre | 50 | No |
+| `temporada-completa` | Todas las batallas de una temporada | Temporada | 50 | Una vez por temporada |
+
+La XP no se guarda como un contador. Se recalcula desde los registros y cada recompensa tiene su clave (`habito:2027-01-04:id`, `batalla:t13:b1`). Por eso no se duplica con dobles clics, reintentos o correcciones.
+
+En Notion, «Challenges» figura como una mecánica eliminada. Para no confundir, la web las llama insignias.
+
+## Arquitectura propuesta
+
+```
+Web (GitHub Pages) → Worker de Cloudflare → D1: cuentas, hábitos, registros diarios
+                                          → Notion: batallas, pruebas, validación, clanes
+```
+
+**Notion sigue siendo el panel de administración, pero los registros diarios van a D1.** Con 500 personas serían unas 15.000 filas al mes en Notion. Su API admite 180 peticiones por minuto en los planes que no son Business ni Enterprise, y ese cupo lo comparten todos los usuarios de la web.
+
+**Acceso: entrar con Google, verificado en el Worker.** No hay contraseñas ni correos que enviar. El correo integrado de Supabase está limitado a 2 mensajes por hora, así que un enlace por correo exigiría otro servicio. Quien no use Google necesitaría una alternativa.
+
+El navegador puede bloquear cookies entre `github.io` y `workers.dev`. Con un dominio propio para ambos se evita.
+
+### Tablas de D1
+
+```sql
+CREATE TABLE people (id TEXT PRIMARY KEY, google_sub TEXT UNIQUE NOT NULL, skool_name TEXT, alias TEXT, tz TEXT NOT NULL, clan TEXT, notion_page TEXT, created TEXT NOT NULL);
+CREATE TABLE habits (id TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people(id), name TEXT NOT NULL, kind TEXT NOT NULL, created TEXT NOT NULL, archived TEXT);
+CREATE TABLE plans (habit TEXT NOT NULL REFERENCES habits(id), from_day TEXT NOT NULL, days TEXT NOT NULL, PRIMARY KEY (habit, from_day));
+CREATE TABLE marks (person TEXT NOT NULL, day TEXT NOT NULL, habit TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (person, day, habit));
+CREATE TABLE battle_results (person TEXT NOT NULL, season INTEGER NOT NULL, battle TEXT NOT NULL, clan TEXT NOT NULL, raw REAL NOT NULL, valid INTEGER NOT NULL, capped REAL, notion_page TEXT NOT NULL, PRIMARY KEY (person, season, battle));
+CREATE TABLE shown_badges (person TEXT NOT NULL, badge TEXT NOT NULL, PRIMARY KEY (person, badge));
+CREATE TABLE audit (id INTEGER PRIMARY KEY, person TEXT, action TEXT NOT NULL, detail TEXT, at TEXT NOT NULL);
+```
+
+`marks` guarda una fila por hábito, no una lista por día. Así dos dispositivos pueden marcar a la vez sin pisarse.
+
+### Fuente de cada dato
+
+| Dato | Se edita en | ¿Público? |
+|---|---|---|
+| Fechas, reglas y límites | Notion, fichas de batalla | Sí |
+| Resultado original y capturas | Formulario, base de cada batalla | No |
+| Validación | Notion | No |
+| Resultado sin capar (ranking individual) | Calculado | Solo con alias aprobado |
+| Resultado capado (marcador de clanes) | Calculado | Solo la suma del clan |
+| Clan de cada persona | Formulario de asignación, revisado en Notion | Sí, junto al alias |
+| Hábitos y registros | Web, D1 | No |
+| Insignias | Calculadas | Solo las que elija cada persona |
+| Fragmentos | Pendiente de reglas | No |
+
+### Sincronización
+
+1. La prueba se envía una vez y crea la fila en la base de su batalla con el identificador de la persona.
+2. Se valida en Notion. Las bases actuales no tienen un campo común de validación: hay que añadirlo.
+3. Un aviso de Notion o una tarea cada 15 minutos lleva la validación a `battle_results`.
+4. Corregir una fila solo recalcula a esa persona y el marcador de esa batalla.
+5. Si Notion responde 429 o 529, se espera lo que diga `Retry-After` y se reintenta.
+
+### Seguridad
+
+- El Worker toma la identidad de la sesión, nunca del formulario, y filtra cada consulta por esa persona.
+- Las claves de Notion y Google viven solo en Cloudflare.
+- **Propuesta:** borrar las capturas 90 días después de cerrar la temporada.
+
+## Coste
+
+Supuesto: 15 peticiones y 5 hábitos por persona y día, con unas 3 filas escritas por hábito.
+
+| Personas activas | Peticiones al día | Filas escritas al día | Coste mensual |
+|---|---|---|---|
+| 50 | 750 | 750 | 0 € |
+| 100 | 1.500 | 1.500 | 0 € |
+| 500 | 7.500 | 7.500 | 0 € |
+
+El plan gratuito de Cloudflare da 100.000 peticiones al día y D1 permite 100.000 filas escritas, 5 millones leídas y 5 GB. Con este supuesto, el límite llegaría hacia las 6.600 personas activas al día. Un dominio propio se paga aparte. Las capturas ocupan espacio en Notion, donde el plan gratuito admite 5 MiB por archivo.
+
+Fuentes: [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [D1](https://developers.cloudflare.com/d1/platform/pricing/), [Notion, límites](https://developers.notion.com/reference/request-limits), [Notion, archivos](https://developers.notion.com/guides/data-apis/working-with-files-and-media), [Supabase Auth](https://supabase.com/docs/guides/auth/rate-limits).
+
+## Falta decidir
+
+1. Acceso con Google u otra opción.
+2. Dirección del formulario que asigna el clan y base donde caen sus respuestas.
+3. Quién valida las pruebas y cuánto se guardan las capturas.
+4. Fórmula del ranking individual, desempates, fragmentos por puesto y canje.
+5. Fechas y hábitos de las cuatro batallas de la temporada 13.
+
+## Pruebas
+
+Los tests cubren doble marca, dos dispositivos, cambio de día y de hora, descansos, correcciones, cambio de clan, cambio de temporada y tope diario. El aislamiento entre cuentas no se puede probar hasta que exista el servidor.

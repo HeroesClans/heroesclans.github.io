@@ -1,0 +1,453 @@
+{
+ "temporadas": [
+  {
+   "key": "443a8b71-bcb6-81a3-bf6d-cbea570de4f3",
+   "Temporada": "Temporada 13 (nombre por decidir)",
+   "Número": 13,
+   "Capítulo": 1,
+   "Mostrar en web": false,
+   "Clasificación provisional": true,
+   "Recibe pruebas": true,
+   "Nombre en Pruebas": "Capítulo 1 · Temporada 1",
+   "Formulario de clan": null
+  },
+  {
+   "key": "443a8b71-bcb6-81e5-9ffb-ff3132d609bd",
+   "Temporada": "SPaRKS",
+   "Número": 12,
+   "Capítulo": 0,
+   "Mostrar en web": true,
+   "Clasificación provisional": true,
+   "Recibe pruebas": false,
+   "Nombre en Pruebas": null,
+   "Formulario de clan": null
+  }
+ ],
+ "batallas": [
+  {
+   "key": "443a8b71-bcb6-8166-92a2-de3ff188ab3e",
+   "Batalla": "Pasos",
+   "Temporada": [
+    "443a8b71-bcb6-81e5-9ffb-ff3132d609bd"
+   ],
+   "Número": 4,
+   "Publicar batalla": true,
+   "Publicar resultados": false,
+   "Tema": "pasos",
+   "Fechas": {
+    "start": "2026-12-21",
+    "end": "2026-12-22"
+   },
+   "Entrega hasta": {
+    "start": "2026-12-25",
+    "end": null
+   },
+   "Duración": "2 días",
+   "Regla": "Gana el clan que haga más pasos de media.",
+   "Límite": "7.500 pasos al día, 15.000 en total",
+   "Métrica": "Número total de pasos",
+   "Unidad de la media": null,
+   "Prueba": "Captura de la app de salud o pulsera",
+   "Descripción": "Gana el clan con la media de pasos más alta.",
+   "Nota del resultado": null,
+   "Post de resultados": null,
+   "ID web": "pasos"
+  },
+  {
+   "key": "443a8b71-bcb6-8197-ba83-db45bebac3f4",
+   "Batalla": "Gratitud",
+   "Temporada": [
+    "443a8b71-bcb6-81e5-9ffb-ff3132d609bd"
+   ],
+   "Número": 1,
+   "Publicar batalla": true,
+   "Publicar resultados": true,
+   "Tema": "gratitud",
+   "Fechas": {
+    "start": "2026-11-09",
+    "end": "2026-11-10"
+   },
+   "Entrega hasta": null,
+   "Duración": null,
+   "Regla": null,
+   "Límite": null,
+   "Métrica": null,
+   "Unidad de la media": null,
+   "Prueba": null,
+   "Descripción": "La temporada empezó dando las gracias.",
+   "Nota del resultado": "Arturo y Vega empataron en tercer lugar y se repartieron los puntos del tercer y cuarto puesto: 15 para cada uno.",
+   "Post de resultados": null,
+   "ID web": "gratitud"
+  },
+  {
+   "key": "443a8b71-bcb6-81d9-8616-e0037a45937e",
+   "Batalla": "Meditación",
+   "Temporada": [
+    "443a8b71-bcb6-81e5-9ffb-ff3132d609bd"
+   ],
+   "Número": 3,
+   "Publicar batalla": true,
+   "Publicar resultados": true,
+   "Tema": "meditacion",
+   "Fechas": {
+    "start": "2026-12-09",
+    "end": "2026-12-11"
+   },
+   "Entrega hasta": null,
+   "Duración": "2 días",
+   "Regla": "Gana el clan con más minutos de meditación de media.",
+   "Límite": "15 minutos al día, 30 en total",
+   "Métrica": "Minutos meditados",
+   "Unidad de la media": "minutos de media",
+   "Prueba": "Captura de una app de meditación o temporizador",
+   "Descripción": "Parar, respirar y sumar minutos de calma.",
+   "Nota del resultado": "Antares y Sirius empataron a 30 minutos de media. Antares ganó el desempate con seis participantes válidos frente a tres.",
+   "Post de resultados": "https://www.skool.com/heroesacademy/resultados-batalla-3-heroesclans-12",
+   "ID web": "meditacion"
+  },
+  {
+   "key": "443a8b71-bcb6-81da-bc1a-f32a88b90e76",
+   "Batalla": "Deep work",
+   "Temporada": [
+    "443a8b71-bcb6-81e5-9ffb-ff3132d609bd"
+   ],
+   "Número": 2,
+   "Publicar batalla": true,
+   "Publicar resultados": true,
+   "Tema": "deep-work",
+   "Fechas": {
+    "start": "2026-11-30",
+    "end": "2026-12-02"
+   },
+   "Entrega hasta": null,
+   "Duración": "3 días",
+   "Regla": "Gana el clan con más minutos de deep work de media.",
+   "Límite": "2 horas al día, 6 en total",
+   "Métrica": "Minutos de trabajo profundo",
+   "Unidad de la media": null,
+   "Prueba": "Captura de una app de enfoque o temporizador",
+   "Descripción": "Trabajo concentrado, sin interrupciones.",
+   "Nota del resultado": "Puntos según el orden provisional de trabajo concentrado.",
+   "Post de resultados": null,
+   "ID web": "deep-work"
+  },
+  {
+   "key": "443a8b71-bcb6-8142-b73b-db30ad6f7618",
+   "Batalla": "Batalla 1",
+   "Temporada": [
+    "443a8b71-bcb6-81a3-bf6d-cbea570de4f3"
+   ],
+   "Número": 1,
+   "Publicar batalla": false,
+   "Publicar resultados": false,
+   "Tema": null,
+   "Fechas": null,
+   "Entrega hasta": null,
+   "Duración": null,
+   "Regla": null,
+   "Límite": null,
+   "Métrica": null,
+   "Unidad de la media": null,
+   "Prueba": null,
+   "Descripción": null,
+   "Nota del resultado": null,
+   "Post de resultados": null,
+   "ID web": "c1t1-b1"
+  },
+  {
+   "key": "443a8b71-bcb6-81dd-a25e-d4713d0c7f27",
+   "Batalla": "Batalla 2",
+   "Temporada": [
+    "443a8b71-bcb6-81a3-bf6d-cbea570de4f3"
+   ],
+   "Número": 2,
+   "Publicar batalla": false,
+   "Publicar resultados": false,
+   "Tema": null,
+   "Fechas": null,
+   "Entrega hasta": null,
+   "Duración": null,
+   "Regla": null,
+   "Límite": null,
+   "Métrica": null,
+   "Unidad de la media": null,
+   "Prueba": null,
+   "Descripción": null,
+   "Nota del resultado": null,
+   "Post de resultados": null,
+   "ID web": "c1t1-b2"
+  },
+  {
+   "key": "443a8b71-bcb6-81a6-ac16-dd862c133709",
+   "Batalla": "Batalla 3",
+   "Temporada": [
+    "443a8b71-bcb6-81a3-bf6d-cbea570de4f3"
+   ],
+   "Número": 3,
+   "Publicar batalla": false,
+   "Publicar resultados": false,
+   "Tema": null,
+   "Fechas": null,
+   "Entrega hasta": null,
+   "Duración": null,
+   "Regla": null,
+   "Límite": null,
+   "Métrica": null,
+   "Unidad de la media": null,
+   "Prueba": null,
+   "Descripción": null,
+   "Nota del resultado": null,
+   "Post de resultados": null,
+   "ID web": "c1t1-b3"
+  },
+  {
+   "key": "443a8b71-bcb6-81e0-b2ce-eb694f9e3e28",
+   "Batalla": "Batalla 4",
+   "Temporada": [
+    "443a8b71-bcb6-81a3-bf6d-cbea570de4f3"
+   ],
+   "Número": 4,
+   "Publicar batalla": false,
+   "Publicar resultados": false,
+   "Tema": null,
+   "Fechas": null,
+   "Entrega hasta": null,
+   "Duración": null,
+   "Regla": null,
+   "Límite": null,
+   "Métrica": null,
+   "Unidad de la media": null,
+   "Prueba": null,
+   "Descripción": null,
+   "Nota del resultado": null,
+   "Post de resultados": null,
+   "ID web": "c1t1-b4"
+  }
+ ],
+ "resultados": [
+  {
+   "key": "gratitud-Sirius",
+   "Batalla": [
+    "443a8b71-bcb6-8197-ba83-db45bebac3f4"
+   ],
+   "Clan": "Sirius",
+   "Puntos": 20,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "gratitud-Antares",
+   "Batalla": [
+    "443a8b71-bcb6-8197-ba83-db45bebac3f4"
+   ],
+   "Clan": "Antares",
+   "Puntos": 18,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "gratitud-Arturo",
+   "Batalla": [
+    "443a8b71-bcb6-8197-ba83-db45bebac3f4"
+   ],
+   "Clan": "Arturo",
+   "Puntos": 15,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "gratitud-Vega",
+   "Batalla": [
+    "443a8b71-bcb6-8197-ba83-db45bebac3f4"
+   ],
+   "Clan": "Vega",
+   "Puntos": 15,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "deep-work-Sirius",
+   "Batalla": [
+    "443a8b71-bcb6-81da-bc1a-f32a88b90e76"
+   ],
+   "Clan": "Sirius",
+   "Puntos": 20,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "deep-work-Antares",
+   "Batalla": [
+    "443a8b71-bcb6-81da-bc1a-f32a88b90e76"
+   ],
+   "Clan": "Antares",
+   "Puntos": 18,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "deep-work-Arturo",
+   "Batalla": [
+    "443a8b71-bcb6-81da-bc1a-f32a88b90e76"
+   ],
+   "Clan": "Arturo",
+   "Puntos": 16,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "deep-work-Vega",
+   "Batalla": [
+    "443a8b71-bcb6-81da-bc1a-f32a88b90e76"
+   ],
+   "Clan": "Vega",
+   "Puntos": 14,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "meditacion-Sirius",
+   "Batalla": [
+    "443a8b71-bcb6-81d9-8616-e0037a45937e"
+   ],
+   "Clan": "Sirius",
+   "Puntos": 18,
+   "Media": 30,
+   "Participantes": 3
+  },
+  {
+   "key": "meditacion-Antares",
+   "Batalla": [
+    "443a8b71-bcb6-81d9-8616-e0037a45937e"
+   ],
+   "Clan": "Antares",
+   "Puntos": 20,
+   "Media": 30,
+   "Participantes": 6
+  },
+  {
+   "key": "meditacion-Arturo",
+   "Batalla": [
+    "443a8b71-bcb6-81d9-8616-e0037a45937e"
+   ],
+   "Clan": "Arturo",
+   "Puntos": 14,
+   "Media": 18,
+   "Participantes": 5
+  },
+  {
+   "key": "meditacion-Vega",
+   "Batalla": [
+    "443a8b71-bcb6-81d9-8616-e0037a45937e"
+   ],
+   "Clan": "Vega",
+   "Puntos": 16,
+   "Media": 22.5,
+   "Participantes": 2
+  },
+  {
+   "key": "pasos-Sirius",
+   "Batalla": [
+    "443a8b71-bcb6-8166-92a2-de3ff188ab3e"
+   ],
+   "Clan": "Sirius",
+   "Puntos": null,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "pasos-Antares",
+   "Batalla": [
+    "443a8b71-bcb6-8166-92a2-de3ff188ab3e"
+   ],
+   "Clan": "Antares",
+   "Puntos": null,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "pasos-Arturo",
+   "Batalla": [
+    "443a8b71-bcb6-8166-92a2-de3ff188ab3e"
+   ],
+   "Clan": "Arturo",
+   "Puntos": null,
+   "Media": null,
+   "Participantes": null
+  },
+  {
+   "key": "pasos-Vega",
+   "Batalla": [
+    "443a8b71-bcb6-8166-92a2-de3ff188ab3e"
+   ],
+   "Clan": "Vega",
+   "Puntos": null,
+   "Media": null,
+   "Participantes": null
+  }
+ ],
+ "clanes": [
+  {
+   "key": "Sirius",
+   "Clan": "Sirius",
+   "Líder": "Manuel Apellido",
+   "WhatsApp": null,
+   "Miembros": null
+  },
+  {
+   "key": "Arturo",
+   "Clan": "Arturo",
+   "Líder": "Ismael Apellido",
+   "WhatsApp": null,
+   "Miembros": null
+  },
+  {
+   "key": "Vega",
+   "Clan": "Vega",
+   "Líder": "Iker Apellido",
+   "WhatsApp": null,
+   "Miembros": null
+  },
+  {
+   "key": "Antares",
+   "Clan": "Antares",
+   "Líder": "Amine Apellido",
+   "WhatsApp": null,
+   "Miembros": null
+  }
+ ],
+ "calendario": [
+  {
+   "key": "Clasificación de temporada",
+   "Evento": "Clasificación de temporada",
+   "Fechas": {
+    "start": "2026-12-27",
+    "end": null
+   },
+   "Batalla": [],
+   "Publicar": true
+  },
+  {
+   "key": "Fin de la temporada 12",
+   "Evento": "Fin de la temporada 12",
+   "Fechas": {
+    "start": "2026-12-28",
+    "end": null
+   },
+   "Batalla": [],
+   "Publicar": true
+  },
+  {
+   "key": "Resultados de Pasos",
+   "Evento": "Resultados de Pasos",
+   "Fechas": {
+    "start": "2026-12-26",
+    "end": null
+   },
+   "Batalla": [
+    "443a8b71-bcb6-8166-92a2-de3ff188ab3e"
+   ],
+   "Publicar": true
+  }
+ ]
+}

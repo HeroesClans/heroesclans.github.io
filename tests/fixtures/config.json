@@ -1,0 +1,41 @@
+{
+  "proofs": {
+    "endpoint": null,
+    "season": "Capítulo 1 · Temporada 1",
+    "battles": [
+      {
+        "id": "c1t1-b1",
+        "name": "Batalla 1",
+        "fondo": null,
+        "inicio": null,
+        "fin": null,
+        "entrega": null
+      },
+      {
+        "id": "c1t1-b2",
+        "name": "Batalla 2",
+        "fondo": null,
+        "inicio": null,
+        "fin": null,
+        "entrega": null
+      },
+      {
+        "id": "c1t1-b3",
+        "name": "Batalla 3",
+        "fondo": null,
+        "inicio": null,
+        "fin": null,
+        "entrega": null
+      },
+      {
+        "id": "c1t1-b4",
+        "name": "Batalla 4",
+        "fondo": null,
+        "inicio": null,
+        "fin": null,
+        "entrega": null
+      }
+    ]
+  },
+  "clanForm": null
+}
