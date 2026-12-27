@@ -10,7 +10,7 @@ const ICON = {
   habitos: '<path d="M4 12.5l4.5 4.5L20 6"/>', pruebas: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>', mas: '<path d="M5 8h14M5 16h14"/>'
 };
 const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
-const em = id => `<span class="em ${id}"><img src="assets/logos/${id}-transparent.webp" alt="" loading="lazy"></span>`;
+const em = id => `<span class="em ${id}"><img src="assets/logos/${id === 'heroes' ? id : id + '-transparent'}.webp" alt="" loading="lazy"></span>`;
 const obj = (f, spin) => `<div class="obj" ${spin ? `data-spin="${f}"` : ''}><img src="assets/battles/s-${f}.webp" alt="" loading="lazy"></div>`;
 
 $('#nav').innerHTML = VIEWS.map(([id, t]) => `<a href="#${id}" data-to="${id}" class="${ICON[id] ? 'tab' : ''}">${ICON[id] ? svg(id) : ''}${id === 'clasificacion' ? '<span>Ranking</span>' : t}</a>`).join('') + `<button id="more-btn" aria-haspopup="dialog">${svg('mas')}Más</button>`;
@@ -147,8 +147,8 @@ const views = {
     <p class="note" style="max-width:760px">Las cantidades por puesto y el canje por un mes están por confirmar.</p></div>`;
   },
   clanes() {
-    const mine = P.me()?.clan;
-    return `<div class="wrap page"><div class="head"><h1>${mine ? 'Tu clan es ' + clan(mine).name : 'Cuatro estrellas'}</h1><p class="lead">El clan no se elige: se asigna con un formulario. Cada uno tiene su propio grupo de WhatsApp.</p>${/^https:\/\//.test(config.clanForm || '') && !mine ? `<p class="row"><a class="btn" href="${esc(config.clanForm)}" target="_blank" rel="noopener">Pedir clan</a></p>` : ''}</div><div class="four">${clans.map(c => { const t = table.find(r => r.id === c.id), ok = /^https:\/\/chat\.whatsapp\.com\/[\w-]+/.test(c.url || ''); return `<article class="clan ${c.id} ${mine === c.id ? 'mine' : ''}">${obj('clan-' + c.id, 1)}<h2>${c.name}</h2><p>${t.place}.º con ${t.points} puntos<br>${plural(titles(c.id), 'título', 'títulos')}<br>Lidera ${esc(c.leader)}${c.members ? `<br>${c.members} miembros al inicio` : ''}</p>${mine && mine !== c.id ? '' : ok ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Entrar en WhatsApp</a>` : '<button class="btn soft" disabled>Invitación pendiente</button>'}</article>`; }).join('')}</div></div>`;
+    const neutral = P.neutral(), mine = neutral ? null : P.me()?.clan;
+    return `<div class="wrap page"><div class="head"><h1>${mine ? 'Tu clan es ' + clan(mine).name : 'Cuatro estrellas'}</h1><p class="lead">El clan no se elige: se asigna con un formulario. Cada uno tiene su propio grupo de WhatsApp.</p>${/^https:\/\//.test(config.clanForm || '') && !mine && !neutral ? `<p class="row"><a class="btn" href="${esc(config.clanForm)}" target="_blank" rel="noopener">Pedir clan</a></p>` : ''}</div><div class="four">${clans.map(c => { const t = table.find(r => r.id === c.id), ok = /^https:\/\/chat\.whatsapp\.com\/[\w-]+/.test(c.url || ''); return `<article class="clan ${c.id} ${mine === c.id ? 'mine' : ''}">${obj('clan-' + c.id, 1)}<h2>${c.name}</h2><p>${t.place}.º con ${t.points} puntos<br>${plural(titles(c.id), 'título', 'títulos')}<br>Lidera ${esc(c.leader)}${c.members ? `<br>${c.members} miembros al inicio` : ''}</p>${mine && mine !== c.id ? '' : ok ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Entrar en WhatsApp</a>` : '<button class="btn soft" disabled>Invitación pendiente</button>'}</article>`; }).join('')}</div></div>`;
   }
 };
 
@@ -176,7 +176,7 @@ function proofs() {
   $('#proof-state').textContent = open ? (online ? 'La entrega está abierta.' : 'Vista previa: todavía no se envía nada.') : b ? 'Esto es un ejemplo. No se envía nada.' : next ? `Ahora no hay ninguna entrega abierta. La próxima es ${next.name}, ${dateRange(next.inicio, next.fin).toLowerCase()}.` : 'Ahora no hay ninguna entrega abierta. Las fechas de la próxima temporada se anunciarán en el calendario.';
   if (locked) $('#proof-state').innerHTML = 'La entrega está abierta. <a class="link" href="#perfil">Entra en tu perfil</a> para enviar tu prueba.';
   if (b) $('#f-batalla').innerHTML = `${b.fondo ? `<img src="assets/battles/s-${esc(b.fondo)}.webp" alt="">` : '<img src="assets/battles/s-fragmentos.webp" alt="">'}<div><b>${esc(b.name)}</b><span>${open ? 'Entrega hasta el ' + dateRange(open.entrega || open.fin || open.inicio) : 'Aquí saldrá la batalla que esté activa'}</span></div>`;
-  $('#w-nombre').hidden = $('#w-clan').hidden = $('#f-me').hidden = false; if (s) { $('#w-nombre').hidden = $('#w-clan').hidden = true; form.nombre.value = s.name; form.clan.value = clan(s.clan).name; $('#f-me').innerHTML = `${em(s.clan)}<div><b>${esc(s.name)}</b><span>${clan(s.clan).name}</span></div><a class="link" href="#perfil">Mi perfil</a>`; } else $('#f-me').hidden = true;
+  $('#w-nombre').hidden = $('#w-clan').hidden = $('#f-me').hidden = false; if (s) { $('#w-nombre').hidden = $('#w-clan').hidden = true; form.nombre.value = s.name; form.clan.value = clan(s.clan).name; $('#f-me').innerHTML = `${em(P.neutral() ? 'heroes' : s.clan)}<div><b>${esc(s.name)}</b><span>${P.neutral() ? 'Administras la web y no tienes clan, así que no puedes enviar pruebas' : clan(s.clan).name}</span></div><a class="link" href="#perfil">Mi perfil</a>`; } else $('#f-me').hidden = true;
 }
 $('#proof-try').onclick = () => { trying = true; proofs(); form.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); };
 $('#proof-tips').innerHTML = ['Solo cuentan las pruebas legibles, completas y dentro del plazo.', 'Una prueba por persona y batalla.', 'Si dos clanes empatan, gana el que tenga más participantes válidos.'].map(t => `<li>${t}</li>`).join('');
@@ -232,7 +232,7 @@ function show() {
   };
   if (shown && key !== shown && document.startViewTransition && !still) { const t = document.startViewTransition(paintView); t.ready.catch(() => {}); t.finished.catch(() => {}); } else paintView();
 }
-const badgeMe = () => { const s = P.me(), a = $('#me'); a.innerHTML = s ? em(s.clan) : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-4 3.700-5.600 7.200-5.600s6.400 1.600 7.200 5.600"/></svg><span>Entrar</span>'; a.className = 'glass ' + (s ? 'in ' + s.clan : ''); a.setAttribute('aria-label', s ? 'Mi perfil, ' + s.alias : 'Entrar en mi perfil'); };
+const badgeMe = () => { const s = P.me(), a = $('#me'), k = s && P.neutral() ? 'heroes' : s?.clan; a.innerHTML = s ? em(k) : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-4 3.700-5.600 7.200-5.600s6.400 1.600 7.200 5.600"/></svg><span>Entrar</span>'; a.className = 'glass ' + (s ? 'in ' + k : ''); a.setAttribute('aria-label', s ? 'Mi perfil, ' + s.alias : 'Entrar en mi perfil'); };
 store.watch(() => { badgeMe(); P.draw(); proofs(); }); badgeMe(); if (acc.on) acc.check();
 const top = () => document.documentElement.classList.toggle('scrolled', scrollY > 30 && !(shown === 'inicio' && scrollY < innerHeight * 2)); addEventListener('scroll', top, { passive: true });
 addEventListener('hashchange', show); show();

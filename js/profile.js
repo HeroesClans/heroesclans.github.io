@@ -7,7 +7,7 @@ const long = d => { const t = new Date(d + 'T12:00:00Z').toLocaleDateString('es-
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 
 export function profile({ season, battles, clans, table, left, em, obj, acc }) {
-  const N = battles.length, me = () => store.get(), clan = id => clans.find(c => c.id === id);
+  const N = battles.length, me = () => store.get(), neutral = () => !!acc.person()?.neutral, clan = id => clans.find(c => c.id === id);
   const today = (s = me()) => dayIn(s?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, new Date(Date.now() + (s?.skew || 0) * 864e5));
   let pick = 0, view = null;
 
@@ -32,6 +32,7 @@ export function profile({ season, battles, clans, table, left, em, obj, acc }) {
 
   // Si optas a fragmentos se sabe solo: clan y batallas validadas del perfil
   const status = s => {
+    if (neutral()) return '<h3 class="verdict">No optas a fragmentos</h3><p class="lead">Administras la web y no tienes clan.</p>';
     const played = H.seasonBattles(s).length, now = s.season === season.season, r = now && table.find(x => x.id === s.clan), e = H.eligible(played, r?.place, now ? left : N), name = clan(s.clan).name;
     const say = e.ok ? 'Optas a fragmentos' : !e.enough ? `Te ${H.MIN_BATALLAS - played === 1 ? 'falta una batalla' : 'faltan dos batallas'}` : e.first ? `Vas en camino con ${name}` : e.open ? 'Cumples el mínimo' : 'Esta temporada ganó otro clan';
     return `<h3 class="verdict">${say}</h3><ul class="plain conds"><li class="${e.enough ? 'ok' : ''}"><i>${TICK}</i><span>Al menos dos batallas<small>${plural(played, 'batalla validada', 'batallas validadas')}</small></span></li><li class="${e.first ? 'ok' : ''}"><i>${TICK}</i><span>Que gane ${name}<small>${r ? `${r.place}.º con ${r.points} puntos${left ? ', queda ' + plural(left, 'batalla', 'batallas') : ''}` : 'La temporada no ha empezado'}</small></span></li></ul>`;
@@ -42,14 +43,14 @@ export function profile({ season, battles, clans, table, left, em, obj, acc }) {
   function perfil() {
     const s = me();
     if (!s) return `<div class="wrap page live"><div><h1>Mi perfil</h1><p class="lead">Tu clan, tu nivel y tus batallas en un solo sitio. Al entrar, la web ya sabe quién eres y no te lo vuelve a preguntar.</p>${join}</div>${obj('fragmentos', 1)}</div>`;
-    const t = today(s), xp = H.totalXp(s, t, N), lv = H.level(xp), B = H.badges(s, t, N), c = clan(s.clan), shown = B.filter(b => b.times && s.show.includes(b.id));
+    const t = today(s), xp = H.totalXp(s, t, N), lv = H.level(xp), B = H.badges(s, t, N), c = neutral() ? { id: 'heroes', name: 'Sin clan' } : clan(s.clan), shown = B.filter(b => b.times && s.show.includes(b.id));
     const marks = Object.keys(s.done).reduce((n, d) => n + H.doneOn(s, d).length, 0);
-    return `<div class="wrap page"><div class="live id ${s.clan}"><div>${obj('clan-' + s.clan, 1)}</div><div><p class="kick" style="color:var(--c)">${acc.person()?.admin ? 'Administrador' : c.name}</p><h1>${esc(s.alias)}</h1><div class="lvl"><div><b>Nivel ${lv.n}</b><span>${xp.toLocaleString('es-ES')} XP</span></div><div class="bar" style="--p:${lv.part}"><i></i></div><p class="hint">Faltan ${lv.to - xp} XP para el nivel ${lv.n + 1}.</p>${acc.person()?.hasta ? `<p class="hint">Tu acceso termina el ${dateRange(acc.person().hasta)}.</p>` : ''}</div>
+    return `<div class="wrap page"><div class="live id ${c.id}"><div>${neutral() ? em('heroes') : obj('clan-' + s.clan, 1)}</div><div><p class="kick" style="color:var(--c)">${acc.person()?.admin ? 'Administrador' : c.name}</p><h1>${esc(s.alias)}</h1><div class="lvl"><div><b>Nivel ${lv.n}</b><span>${xp.toLocaleString('es-ES')} XP</span></div><div class="bar" style="--p:${lv.part}"><i></i></div><p class="hint">Faltan ${lv.to - xp} XP para el nivel ${lv.n + 1}.</p>${acc.person()?.hasta ? `<p class="hint">Tu acceso termina el ${dateRange(acc.person().hasta)}.</p>` : ''}</div>
       <dl class="nums"><div><dt>Racha</dt><dd>${H.streak(s, t)}</dd></div><div><dt>Hábitos</dt><dd>${marks}</dd></div><div><dt>Batallas</dt><dd>${Object.keys(s.battles).length}</dd></div></dl></div></div>
       <div class="band two-up"><div><div class="head"><h2>Actividad</h2></div>${heat(s, t)}<p class="hint">Últimas doce semanas. Solo la ves tú.</p><p class="row" style="margin-top:20px"><a class="btn" href="#habitos">Marcar lo de hoy</a></p></div><div><div class="head"><h2>Fragmentos</h2></div>${status(s)}</div></div>
       <div class="head"><h2>Insignias</h2><p class="lead">Llegan solas. Tú decides cuáles se ven en Héroes.</p></div><ul class="plain medals">${B.map(b => `<li class="${b.times ? 'got' : ''}"><div class="medal" data-b="${b.id}" style="--p:${b.now / b.goal}"><i></i></div><h3>${b.name}${b.times > 1 ? ` ×${b.times}` : ''}</h3><p>${b.cond}.</p>${b.times ? `<label class="sw"><input type="checkbox" data-show="${b.id}" ${s.show.includes(b.id) ? 'checked' : ''}><span></span>Mostrar en Héroes</label>` : `<p class="prog"><b>${b.now} de ${b.goal}</b>${b.xp ? ` · ${b.xp} XP` : ''}</p>`}</li>`).join('')}</ul>
       <div class="band two-up" style="padding-bottom:0"><form class="stackd" id="set" novalidate><h2>Ajustes</h2>${acc.on ? '' : `<div class="field"><label for="s-alias">Alias público</label><input id="s-alias" maxlength="30" value="${esc(s.alias)}"></div>`}<div class="field"><label for="s-tz">Zona horaria</label><select id="s-tz">${[...new Set([s.tz, 'Europe/Madrid', 'Atlantic/Canary', 'America/Mexico_City', 'America/Bogota', 'America/Lima', 'America/Caracas', 'America/Santiago', 'America/Argentina/Buenos_Aires', 'America/New_York'])].map(z => `<option ${z === s.tz ? 'selected' : ''} value="${z}">${z.split('/').pop().replaceAll('_', ' ')}</option>`).join('')}</select></div><p class="row"><button class="btn">Guardar</button><button type="button" class="btn soft" id="out">${acc.on ? 'Cerrar sesión' : 'Borrar el perfil de prueba'}</button></p></form>
-      <div class="stackd"><h2>Lo que ven los demás</h2><div class="glass panel public ${s.clan}">${em(s.clan)}<div><b>${esc(s.alias)}</b><span>${c.name}, nivel ${lv.n}</span>${shown.length ? `<p>${shown.map(b => b.name).join(', ')}</p>` : '<p>Ninguna insignia visible</p>'}</div></div><p class="hint">Tus hábitos, registros y pruebas son siempre privados.</p></div></div>
+      <div class="stackd"><h2>Lo que ven los demás</h2><div class="glass panel public ${c.id}">${em(c.id)}<div><b>${esc(s.alias)}</b><span>${c.name}, nivel ${lv.n}</span>${shown.length ? `<p>${shown.map(b => b.name).join(', ')}</p>` : '<p>Ninguna insignia visible</p>'}</div></div><p class="hint">${neutral() ? 'No sales en ninguna clasificación. ' : ''}Tus hábitos, registros y pruebas son siempre privados.</p></div></div>
       ${acc.on ? '' : `<details class="lab"><summary>Controles de prueba</summary><p class="hint">Para ver qué pasa sin esperar. No existirán en la web real.</p><p class="row"><button class="btn soft" data-lab="day">Avanzar un día</button><button class="btn soft" data-lab="battle" ${H.seasonBattles(s).length >= N ? 'disabled' : ''}>Validar una batalla</button><button class="btn soft" data-lab="clan">Cambiar de clan</button><button class="btn soft" data-lab="season">Empezar temporada ${s.season + 1}</button></p><p class="hint">Hoy es ${long(t).toLowerCase()}. Temporada ${s.season}.</p></details>`}</div>`;
   }
 
@@ -98,5 +99,5 @@ export function profile({ season, battles, clans, table, left, em, obj, acc }) {
     $$('.ring,.bar', el).forEach((x, i) => { const to = x.style.getPropertyValue('--p'); if (was[i] === undefined || was[i] === to) return; x.style.setProperty('--p', was[i]); x.getBoundingClientRect(); x.style.setProperty('--p', to); });
     if (open) $('details.lab', el).open = true; wireJoin(); objects(el);
   }
-  return { me, today, status, habitos, perfil, join, wireJoin, draw, open(v) { view = v; if (v) wireJoin(); } };
+  return { me, neutral, today, status, habitos, perfil, join, wireJoin, draw, open(v) { view = v; if (v) wireJoin(); } };
 }

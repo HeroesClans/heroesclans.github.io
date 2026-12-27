@@ -61,9 +61,10 @@ async function refresh(p, env, force) {
   if (!active(p)) throw closed();
   return p;
 }
-// Sin clan, quien administra ve la web como si fuera de Sirius, pero no cuenta para él: su ficha sigue sin clan
+// Los perfiles necesitan un clan por dentro. Quien administra sin clan usa Sirius ahí, pero no cuenta para él: su ficha
+// sigue sin clan y la web le pone el símbolo de HeroesClans («neutral»)
 export const seat = p => p.clan || (p.admin ? 'Sirius' : null);
-const show = p => ({ id: p.id, nombre: p.name, alias: p.alias || p.name, clan: seat(p), hasta: p.admin ? null : lastDay(p.left_on), ...(p.admin && { admin: true }) });
+const show = p => ({ id: p.id, nombre: p.name, alias: p.alias || p.name, clan: seat(p), hasta: p.admin ? null : lastDay(p.left_on), ...(p.admin && { admin: true, neutral: !p.clan }) });
 async function open(p, env) {
   const token = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), now = Date.now();
   await env.DB.batch([

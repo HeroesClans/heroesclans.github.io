@@ -68,7 +68,7 @@ scene('el plazo se cumple aunque Notion esté caído, y una caída no echa a nad
   w.env.DB.raw.prepare('UPDATE people SET left_on = ?').run(ago(14)); assert.equal((await w.call('/yo', null, { bearer: t })).codigo, 'fuera'); assert.equal((await w.link('g5')).status, 503);
 });
 scene('quien administra conserva el acceso, no cuenta para un clan y deja de serlo al desmarcarlo', async w => {
-  const h = w.heroes[1]; h.admin = true; h.left = ago(60); let r = await w.link('g9', 'Otra Persona', 'ZZZZ999999'); const { token: t } = r; assert.deepEqual([r.status, r.persona.admin, r.persona.clan, r.persona.hasta], [200, true, 'Sirius', null]);
+  const h = w.heroes[1]; h.admin = true; h.left = ago(60); let r = await w.link('g9', 'Otra Persona', 'ZZZZ999999'); const { token: t } = r; assert.deepEqual([r.status, r.persona.admin, r.persona.neutral, r.persona.hasta], [200, true, true, null]);
   assert.equal(w.env.DB.raw.prepare('SELECT clan FROM people').get().clan, null); const f = new FormData(); f.set('resultado', '5'); assert.equal((await w.call('/', f, { bearer: t })).status, 409);
   h.left = null; h.admin = false; w.stale(); r = await w.call('/yo', null, { bearer: t }); assert.deepEqual([r.persona.admin, r.persona.clan], [undefined, null]);
   h.admin = true; w.stale(); assert.equal((await w.call('/yo', null, { bearer: t })).persona.admin, true); h.trash = true; w.stale(); assert.equal((await w.call('/yo', null, { bearer: t })).codigo, 'fuera');

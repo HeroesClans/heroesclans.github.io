@@ -65,7 +65,7 @@ dialog::backdrop{background:#000a}
  .copy{left:0;width:100%;padding-inline:20px;top:auto;bottom:104px;transform:translateY(var(--y,0px));gap:14px}.copy h1{font-size:clamp(34px,10.4vw,46px)}.copy .btn{padding-inline:18px}}
 
 /* clanes */
-.sirius{--c:var(--sirius);--k:2.5}.arturo{--c:var(--arturo);--k:3.9}.vega{--c:var(--vega);--k:2.5}.antares{--c:var(--antares);--k:3.7}
+.heroes{--c:#fff;--k:1.9}.id.heroes>div:first-child{display:grid;place-items:center;min-height:min(340px,60vw);--s:min(170px,34vw)}.sirius{--c:var(--sirius);--k:2.5}.arturo{--c:var(--arturo);--k:3.9}.vega{--c:var(--vega);--k:2.5}.antares{--c:var(--antares);--k:3.7}
 .em{display:inline-grid;place-items:center;width:var(--s,44px);height:var(--s,44px);flex:none}.em img{width:100%;height:100%;object-fit:contain;transform:scale(var(--k));pointer-events:none}
 .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2.4vw,30px);align-items:end;height:clamp(350px,44vw,470px)}
 .cap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:14px;text-decoration:none;text-align:center;--s:clamp(38px,5vw,58px)}

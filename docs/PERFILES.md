@@ -60,7 +60,7 @@ El navegador puede bloquear cookies entre `github.io` y `workers.dev`. Con un do
 
 Los cambios hechos en Notion tardan hasta 15 minutos en notarse. Si Notion no responde, vale lo último que se sabía. La sesión dura 60 días y se guarda en el navegador, sin cookies. De Google solo se guarda un identificador, no el correo.
 
-**Administrar:** quien tiene marcada «Administrador» en «Héroes» conserva siempre el acceso y ve la clasificación interna de los cuatro clanes. No ve los hábitos de nadie. Sin clan, ve la web como Sirius, no cuenta para él y no puede enviar pruebas.
+**Administrar:** quien tiene marcada «Administrador» en «Héroes» conserva siempre el acceso y ve la clasificación interna de los cuatro clanes. No ve los hábitos de nadie. Sin clan, lleva el símbolo de HeroesClans, no cuenta para ninguno y no puede enviar pruebas.
 
 La fecha de salida se apunta a mano. Automatizarlo queda para más adelante.
 
