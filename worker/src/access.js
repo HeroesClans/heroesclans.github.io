@@ -11,7 +11,8 @@ const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256',
 export const cleanCode = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const cleanName = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export const lastDay = left => { if (!left) return null; const d = new Date(left + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + GRACE - 1); return d.toISOString().slice(0, 10); };
-export const active = p => !p.gone && (!p.left_on || dayIn('Europe/Madrid') <= lastDay(p.left_on));
+// Quien administra se marca en Notion («Administrador»). Conserva siempre el acceso y puede no tener clan
+export const active = p => !p.gone && (!!p.admin || !p.left_on || dayIn('Europe/Madrid') <= lastDay(p.left_on));
 
 // Firma, destinatario, emisor y caducidad del token de Google
 let keys = null, keysAt = 0;
@@ -34,7 +35,7 @@ export async function verifyGoogle(token, env) {
 
 // Una fila de «Héroes»
 const plain = p => (p?.title ?? p?.rich_text ?? []).map(t => t.plain_text ?? '').join('').trim();
-export const member = page => { const p = page.properties; return { page: page.id, name: plain(p['Nombre Skool']), alias: plain(p.Alias) || null, clan: p.Clan?.select?.name ?? null, left_on: p['Salió el']?.date?.start?.slice(0, 10) ?? null, code: cleanCode(p['Código']?.formula?.string), gone: page.in_trash || page.archived ? 1 : 0 }; };
+export const member = page => { const p = page.properties; return { page: page.id, name: plain(p['Nombre Skool']), alias: plain(p.Alias) || null, clan: p.Clan?.select?.name ?? null, left_on: p['Salió el']?.date?.start?.slice(0, 10) ?? null, code: cleanCode(p['Código']?.formula?.string), admin: p.Administrador?.checkbox ? 1 : 0, gone: page.in_trash || page.archived ? 1 : 0 }; };
 
 // Se cuenta antes de comprobar, para que varios intentos a la vez no se salten el límite
 async function spend(env, key, max) {
@@ -51,16 +52,18 @@ async function refresh(p, env, force) {
     try { m = member(await notion('/pages/' + p.page, env, { method: 'GET' })); } catch (e) { if (e.status === 404) m = { ...p, gone: 1, code: null }; else console.error('Miembro: ' + e.message); }
     if (m) {
       const same = m.gone || await hash(m.code) === p.code_hash;
-      p = { ...p, name: m.name || p.name, alias: m.alias, clan: m.clan, left_on: m.left_on, gone: m.gone, checked: Date.now() };
+      p = { ...p, name: m.name || p.name, alias: m.alias, clan: m.clan, left_on: m.left_on, admin: m.admin, gone: m.gone, checked: Date.now() };
       // con el código cambiado no se renueva «checked»: la próxima petición vuelve a comprobarlo
       if (!same) { await env.DB.prepare('DELETE FROM sessions WHERE person = ?').bind(p.id).run(); throw recode(); }
-      await env.DB.prepare('UPDATE people SET name = ?, alias = ?, clan = ?, left_on = ?, gone = ?, checked = ? WHERE id = ?').bind(p.name, p.alias, p.clan, p.left_on, p.gone, p.checked, p.id).run();
+      await env.DB.prepare('UPDATE people SET name = ?, alias = ?, clan = ?, left_on = ?, admin = ?, gone = ?, checked = ? WHERE id = ?').bind(p.name, p.alias, p.clan, p.left_on, p.admin, p.gone, p.checked, p.id).run();
     }
   }
   if (!active(p)) throw closed();
   return p;
 }
-const show = p => ({ id: p.id, nombre: p.name, alias: p.alias || p.name, clan: p.clan, hasta: lastDay(p.left_on) });
+// Sin clan, quien administra ve la web como si fuera de Sirius, pero no cuenta para él: su ficha sigue sin clan
+export const seat = p => p.clan || (p.admin ? 'Sirius' : null);
+const show = p => ({ id: p.id, nombre: p.name, alias: p.alias || p.name, clan: seat(p), hasta: p.admin ? null : lastDay(p.left_on), ...(p.admin && { admin: true }) });
 async function open(p, env) {
   const token = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), now = Date.now();
   await env.DB.batch([
@@ -93,9 +96,9 @@ async function link({ google, nombre, codigo }, env, request) {
   const h = await hash(code), mine = await env.DB.prepare('SELECT page FROM people WHERE google_sub = ?').bind(sub).first();
   if (mine && mine.page !== m.page) throw new Denied(409, 'unida', 'Esta cuenta de Google ya está unida a otra persona.');
   // Un código ya usado solo sirve a su dueño. Si se cambia en Notion, la persona puede unir otra cuenta y la anterior deja de valer.
-  const now = Date.now(), p = await env.DB.prepare(`INSERT INTO people (id, google_sub, page, code_hash, name, alias, clan, left_on, gone, checked, created) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?9)
-    ON CONFLICT(page) DO UPDATE SET google_sub = ?2, code_hash = ?4, name = ?5, alias = ?6, clan = ?7, left_on = ?8, gone = 0, checked = ?9 WHERE people.google_sub = ?2 OR people.code_hash <> ?4 RETURNING *`)
-    .bind(crypto.randomUUID(), sub, m.page, h, m.name, m.alias, m.clan, m.left_on, now).first();
+  const now = Date.now(), p = await env.DB.prepare(`INSERT INTO people (id, google_sub, page, code_hash, name, alias, clan, left_on, gone, checked, created, admin) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?9, ?10)
+    ON CONFLICT(page) DO UPDATE SET google_sub = ?2, code_hash = ?4, name = ?5, alias = ?6, clan = ?7, left_on = ?8, gone = 0, checked = ?9, admin = ?10 WHERE people.google_sub = ?2 OR people.code_hash <> ?4 RETURNING *`)
+    .bind(crypto.randomUUID(), sub, m.page, h, m.name, m.alias, m.clan, m.left_on, now, m.admin).first();
   if (!p) throw new Denied(409, 'usado', 'Ese código ya está unido a otra cuenta de Google. Pide uno nuevo.');
   await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE person = ?').bind(p.id), env.DB.prepare('DELETE FROM tries WHERE key = ?').bind('g:' + sub)]);
   return open(p, env);

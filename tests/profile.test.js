@@ -58,6 +58,11 @@ scene('la clasificación es solo del propio clan y no adelanta resultados sin pu
   assert.deepEqual(r.heroes.map(h => [h.alias, h.results, h.points, h.yo]), [['Nova', [50, null], [25, null], true], ['Luna', [100, null], [50, null], false]]);
   assert.ok(!/Atlas|SECRETO|"p\d"/.test(JSON.stringify(r))); assert.deepEqual((await w.call('p3', '/clan')).heroes.map(h => h.alias), ['Atlas']);
 });
+scene('quien administra ve los cuatro clanes, pero solo sus propios hábitos', async w => {
+  w.env.DB.raw.exec("UPDATE people SET admin = 1 WHERE id = 'u-p4'"); await w.save('p1', habit('h1'));
+  const r = await w.call('p4', '/clan'); assert.equal(r.todos, true); assert.deepEqual(r.heroes.map(h => [h.alias, h.clan]), [['Nova', 'Vega'], ['Luna', 'Vega'], ['Atlas', 'Sirius']]); assert.equal((await w.call('p1', '/clan')).todos, undefined);
+  const { status, perfil } = await w.save('p4', habit('a1')); assert.equal(status, 200); assert.deepEqual([perfil.clan, perfil.habits.map(h => h.id)], ['sirius', ['a1']]);
+});
 scene('la clasificación se guarda un rato, aguanta una caída y no enseña a quien se fue', async w => {
   await w.call('p1', '/clan'); const n = w.calls; await w.call('p2', '/clan'); assert.equal(w.calls, n);
   w.env.DB.raw.exec('UPDATE cache SET at = 0'); w.down = true; assert.equal((await w.call('p1', '/clan')).heroes.length, 2);

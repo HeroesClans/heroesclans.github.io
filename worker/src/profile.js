@@ -2,7 +2,7 @@
 // La web manda operaciones y el servidor las aplica con las mismas reglas (js/habits.js) sobre lo último guardado,
 // así dos dispositivos pueden marcar a la vez. Nombre, alias, clan y batallas nunca se aceptan de la web.
 import { dayIn } from '../../js/core.js'; import { create, reduce, addDays } from '../../js/habits.js';
-import { HEROES } from './notion.js'; import { rows, season } from './site.js'; import { Denied, member, active } from './access.js';
+import { HEROES } from './notion.js'; import { rows, season } from './site.js'; import { Denied, member, active, seat } from './access.js';
 export const REGISTROS = '443a8b71-bcb6-81a2-9f27-000bac9d1196';
 const FRESH = 15 * 6e4, MAX_HABITS = 100, BADGES = ['primer-habito', 'semana-plan', 'lectura-20', 'temporada-completa'];
 const isDay = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
@@ -30,10 +30,10 @@ async function battlesOf(person, env) {
   return { number: S.number, ids: S.battles.map(b => [b.id, !!b.page && pages.includes(b.page)]) };
 }
 export async function sync(person, { ops, tz }, env) {
-  if (!person.clan) throw new Denied(409, 'clan', 'Todavía no tienes clan.');
+  if (!seat(person)) throw new Denied(409, 'clan', 'Todavía no tienes clan.');
   if (ops !== undefined && !Array.isArray(ops) || ops?.length > 200) throw new Denied(400, 'datos', 'Petición no válida.');
   const read = () => env.DB.prepare('SELECT state, rev, battles FROM profiles WHERE person = ?').bind(person.id).first();
-  let row = await read(), fresh = null; const now = Date.now(), clan = person.clan.toLowerCase();
+  let row = await read(), fresh = null; const now = Date.now(), clan = seat(person).toLowerCase();
   if (!row || now - row.battles > FRESH) try { fresh = await battlesOf(person, env); } catch (e) { console.error('Batallas: ' + e.message); }
   for (let i = 0; i < 6; i++, row = await read()) {
     const who = { name: person.name, alias: person.alias || person.name, clan }, today = dayIn('Europe/Madrid');
@@ -50,7 +50,7 @@ export async function sync(person, { ops, tz }, env) {
   throw Error('Perfil ocupado');
 }
 
-// Clasificación interna: cada persona ve solo la de su clan, y solo batallas con los resultados ya publicados
+// Clasificación interna: cada persona ve solo la de su clan, y quien administra las cuatro, y solo batallas con los resultados ya publicados
 async function ranking(env) {
   const S = await season(env), shown = S.battles.map(b => b.published ? b.page : null);
   const [people, all] = await Promise.all([rows(HEROES, env), shown.some(Boolean) ? rows(REGISTROS, env, { and: [valid, { or: shown.filter(Boolean).map(contains => ({ property: 'Batalla', relation: { contains } })) }] }, 20) : []]);
@@ -64,8 +64,8 @@ async function ranking(env) {
   return { batallas: S.battles.map(b => b.id), list };
 }
 export async function clan(person, env) {
-  if (!person.clan) throw new Denied(409, 'clan', 'Todavía no tienes clan.');
+  if (!seat(person)) throw new Denied(409, 'clan', 'Todavía no tienes clan.');
   const now = Date.now(), kept = await env.DB.prepare('SELECT json, at FROM cache WHERE key = ?').bind('clanes').first(); let data = kept && JSON.parse(kept.json);
   if (!kept || now - kept.at > FRESH) try { data = await ranking(env); await env.DB.prepare('INSERT INTO cache (key, json, at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET json = ?2, at = ?3').bind('clanes', JSON.stringify(data), now).run(); } catch (e) { if (!data) throw e; console.error('Clasificación: ' + e.message); }
-  return { clan: person.clan, batallas: data.batallas, heroes: data.list.filter(h => h.clan === person.clan).map(({ page, ...h }) => ({ ...h, yo: page === person.page })) };
+  return { clan: seat(person), ...(person.admin && { todos: true }), batallas: data.batallas, heroes: data.list.filter(h => person.admin || h.clan === person.clan).map(({ page, ...h }) => ({ ...h, yo: page === person.page })) };
 }

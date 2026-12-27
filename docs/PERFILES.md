@@ -13,7 +13,7 @@ Comprobado el 27/12/2026. Lo marcado como **propuesta** se puede cambiar.
 | Acceso con Google, código personal y 14 días de margen | Programado y con tests (`worker/src/access.js`, `js/account.js`). En el servidor. Apagado en la web |
 | Hábitos y progreso en el servidor | Programado y con tests (`worker/src/profile.js`, `js/store.js`). Apagado en la web |
 | Clasificación interna del clan | Programada y con tests. Con sesión, cada persona ve solo la de su clan |
-| Página de privacidad | Borrador en `privacidad.html`, sin publicar. Falta que Ale la apruebe |
+| Página de privacidad | Publicada en `privacidad.html` con el visto bueno de Ale (27/12/2026) |
 
 ## Reglas
 
@@ -59,6 +59,8 @@ El navegador puede bloquear cookies entre `github.io` y `workers.dev`. Con un do
 5. Si alguien se va de Heroes Academy, se apunta la fecha en «Salió el». **Conserva el acceso 14 días, contando ese.** Si vuelve antes, se borra la fecha y todo sigue igual. Pasado el plazo, el Worker rechaza la sesión, pero no borra su historial.
 
 Los cambios hechos en Notion tardan hasta 15 minutos en notarse. Si Notion no responde, vale lo último que se sabía. La sesión dura 60 días y se guarda en el navegador, sin cookies. De Google solo se guarda un identificador, no el correo.
+
+**Administrar:** quien tiene marcada «Administrador» en «Héroes» conserva siempre el acceso y ve la clasificación interna de los cuatro clanes. No ve los hábitos de nadie. Sin clan, ve la web como Sirius, no cuenta para él y no puede enviar pruebas.
 
 La fecha de salida se apunta a mano. Automatizarlo queda para más adelante.
 
