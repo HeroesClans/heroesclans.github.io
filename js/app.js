@@ -1,6 +1,6 @@
 import { after, esc, localDay, dateRange, monthName, standings, roundTable, phase, headline, rankPeople, validateProof, parseResult, openBattle, nextBattle, ledFor } from './core.js';
 import { stars, hero, objects, parallax, liquid, still, pill, glide } from './visual.js';
-import { profile } from './profile.js'; import { complete, create } from './habits.js'; import { player, players } from './player.js'; import * as store from './store.js'; import { account } from './account.js'; import { intro } from './intro.js';
+import { profile } from './profile.js'; import { complete, create } from './habits.js'; import { player, players } from './player.js'; import * as store from './store.js'; import { account } from './account.js'; import { intro } from './intro.js'; import { tour } from './tour.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const load = n => fetch(`data/${n}.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error(n); return r.json(); });
@@ -40,9 +40,11 @@ const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 const trial = new URLSearchParams(location.search).get('prueba');
 try { if (trial === 'entrada') localStorage.setItem('heroesclans.prueba', '1'); if (trial === 'fin') localStorage.removeItem('heroesclans.prueba'); } catch {}
 const testing = (() => { try { return localStorage.getItem('heroesclans.prueba') === '1'; } catch { return false; } })();
-const acc = account(config.access ?? (testing ? config.accessTest : null), { onChange: p => { identify(p); store.refresh(); if (p) { store.sync(); mates(); } }, onEnter: p => welcome(p) });
+const acc = account(config.access ?? (testing ? config.accessTest : null), { onChange: p => { identify(p); store.refresh(); if (p) { store.sync(); mates(); } }, onEnter: p => hello(p) });
 // La intro sale al iniciar sesión y cada vez que se carga la página. Sin sesión, saluda con el nombre de la web
 function welcome(p = acc.person() || P.me()) { const c = p && !p.neutral && !(p === P.me() && P.neutral()) && clans.find(x => x.name === p.clan || x.id === p.clan); return intro({ name: p?.alias || 'HeroesClans', clan: c?.id, label: c ? c.name : p?.alias ? 'HeroesClans' : 'Una estrella, cuatro clanes' }); }
+// Y la primera vez, después de la intro, el recorrido
+const hello = p => welcome(p).catch(console.error).then(() => tour());
 function identify(p) {
   const c = p && clans.find(x => x.name === p.clan)?.id; store.use(c ? 'heroesclans.cuenta.v1.' + p.id : null); if (!c) return;
   if (!store.get()) store.start(create({ id: p.id, name: p.nombre, clan: c, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, season: season.season }));
@@ -240,4 +242,5 @@ const badgeMe = () => { const s = P.me(), a = $('#me'), k = s && P.neutral() ? '
 store.watch(() => { badgeMe(); P.draw(); proofs(); }); badgeMe(); if (acc.on) acc.check();
 const top = () => document.documentElement.classList.toggle('scrolled', scrollY > 30 && !(shown === 'inicio' && scrollY < innerHeight * 2)); addEventListener('scroll', top, { passive: true });
 addEventListener('hashchange', show); show();
-if (!acc.on || acc.person()) welcome().catch(console.error); else document.documentElement.classList.remove('opening');
+$('#tour-again').onclick = () => tour(true);
+if (!acc.on || acc.person()) hello(); else document.documentElement.classList.remove('opening');
