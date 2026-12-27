@@ -16,7 +16,7 @@ Web estática, sin compilación. Una sola página con once apartados que se abre
 
 ## Conectar Notion
 
-La página «NUEVA WEB», dentro de HeroesClans, tiene cinco bases: Temporadas, Clanes, Batallas, Resultados y Calendario. `scripts/sync-notion.js` las convierte en `season.json`, `battles.json`, `clans.json`, `calendar.json` y la parte de Pruebas de `config.json`. Esos archivos ya no se editan a mano. `history.json`, `heroes.json` y `videos.json`, sí. En `history.json`, `winner` es un clan, o una lista si empatan varios.
+La página «NUEVA WEB», dentro de HeroesClans, tiene siete bases: Temporadas, Clanes, Batallas, Resultados, Calendario, Héroes y Registros. `scripts/sync-notion.js` las convierte en `season.json`, `battles.json`, `clans.json`, `calendar.json`, `heroes.json` y la parte de Pruebas de `config.json`. Esos archivos ya no se editan a mano. `history.json` y `videos.json`, sí. En `heroes.json` solo entra quien tiene alias, clan y «Mostrar en web», y solo cuentan los registros con «Prueba válida» de batallas con los resultados publicados. En `history.json`, `winner` es un clan, o una lista si empatan varios.
 
 1. La web está en `HeroesClans/heroesclans.github.io`. Para abrirla, el repositorio tiene que ser público y, en Settings → Pages, el origen tiene que ser «GitHub Actions». `publicar.yml` la publica con cada cambio.
 2. En notion.so/my-integrations crea una conexión interna con permiso solo de lectura. En «NUEVA WEB», menú ··· → Conexiones, añádela.
