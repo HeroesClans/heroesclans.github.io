@@ -1,6 +1,6 @@
 import { after, esc, localDay, dateRange, monthName, standings, roundTable, phase, headline, rankPeople, validateProof, parseResult, openBattle, nextBattle } from './core.js';
 import { stars, hero, objects, parallax, liquid, still, pill, glide } from './visual.js';
-import { profile } from './profile.js'; import { complete } from './habits.js'; import { player, players } from './player.js'; import { watch } from './store.js';
+import { profile } from './profile.js'; import { complete, create } from './habits.js'; import { player, players } from './player.js'; import * as store from './store.js'; import { account } from './account.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const load = n => fetch(`data/${n}.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error(n); return r.json(); });
@@ -35,7 +35,15 @@ const current = battles.find(b => state(b) !== 'Finalizada') || battles.at(-1);
 const won = h => [h.winner ?? []].flat(), titles = id => history.filter(h => won(h).includes(id)).length;
 const champs = h => won(h).map(id => clan(id).name).join(' y ');
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
-const P = profile({ season, battles, clans, table, left, em, obj });
+// Con cuentas, el nombre, el alias y el clan vienen del servidor; sin configurar, sigue el perfil de prueba
+const acc = account(config.access, { onChange: p => { identify(p); store.refresh(); } });
+function identify(p) {
+  const c = p && clans.find(x => x.name === p.clan)?.id; store.use(c ? 'heroesclans.cuenta.v1.' + p.id : null); if (!c) return;
+  if (!store.get()) store.start(create({ id: p.id, name: p.nombre, clan: c, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, season: season.season }));
+  const s = store.get(); if (s.name !== p.nombre || s.alias !== p.alias || s.clan !== c) store.patch({ name: p.nombre, alias: p.alias, clan: c });
+}
+if (acc.on) identify(acc.person());
+const P = profile({ season, battles, clans, table, left, em, obj, acc });
 
 const badge = b => `<span class="state ${/curso|abierta/.test(state(b)) ? 'on' : ''}">${state(b)}</span>`;
 
@@ -155,9 +163,10 @@ const online = !!config.proofs.endpoint;
 // La batalla sale de las fechas y, con perfil, el nombre y el clan también
 let trying = false;
 function proofs() {
-  const list = config.proofs.battles, open = openBattle(list), next = nextBattle(list), b = open || (trying ? list[0] : null), s = P.me();
-  form.hidden = !b; $('#proof-try').hidden = !!b; form.batalla.value = b?.id || '';
+  const list = config.proofs.battles, open = openBattle(list), next = nextBattle(list), b = open || (trying ? list[0] : null), s = P.me(), locked = online && open && !s;
+  form.hidden = !b || locked; $('#proof-try').hidden = !!b; form.batalla.value = b?.id || '';
   $('#proof-state').textContent = open ? (online ? 'La entrega está abierta.' : 'Vista previa: todavía no se envía nada.') : b ? 'Esto es un ejemplo. No se envía nada.' : next ? `Ahora no hay ninguna entrega abierta. La próxima es ${next.name}, ${dateRange(next.inicio, next.fin).toLowerCase()}.` : 'Ahora no hay ninguna entrega abierta. Las fechas de la próxima temporada se anunciarán en el calendario.';
+  if (locked) $('#proof-state').innerHTML = 'La entrega está abierta. <a class="link" href="#perfil">Entra en tu perfil</a> para enviar tu prueba.';
   if (b) $('#f-batalla').innerHTML = `${b.fondo ? `<img src="assets/battles/s-${esc(b.fondo)}.webp" alt="">` : '<img src="assets/battles/s-fragmentos.webp" alt="">'}<div><b>${esc(b.name)}</b><span>${open ? 'Entrega hasta el ' + dateRange(open.entrega || open.fin || open.inicio) : 'Aquí saldrá la batalla que esté activa'}</span></div>`;
   $('#w-nombre').hidden = $('#w-clan').hidden = $('#f-me').hidden = false; if (s) { $('#w-nombre').hidden = $('#w-clan').hidden = true; form.nombre.value = s.name; form.clan.value = clan(s.clan).name; $('#f-me').innerHTML = `${em(s.clan)}<div><b>${esc(s.name)}</b><span>${clan(s.clan).name}</span></div><a class="link" href="#perfil">Mi perfil</a>`; } else $('#f-me').hidden = true;
 }
@@ -186,7 +195,7 @@ form.onsubmit = async ev => {
   btn.disabled = true; btn.textContent = 'Enviando…';
   try {
     const fd = new FormData(form); fd.set('resultado', parseResult(v.resultado)); files.forEach(f => fd.append('captura', f));
-    const r = await fetch(config.proofs.endpoint, { method: 'POST', body: fd }); if (!r.ok) throw Error((await r.json().catch(() => ({}))).error);
+    const r = await fetch(config.proofs.endpoint, { method: 'POST', body: fd, headers: acc.auth() }); if (r.status === 401 || r.status === 403) acc.check(); if (!r.ok) throw Error((await r.json().catch(() => ({}))).error);
     form.reset(); proofs(); files = []; shots(); paint(); try { localStorage.removeItem(KEY); } catch {} say('Prueba recibida.', sum);
   } catch (x) { say('No se ha podido enviar.', (x.message && !/fetch/i.test(x.message) ? x.message + ' ' : '') + 'Tus respuestas siguen aquí. Vuelve a intentarlo.'); }
   finally { btn.disabled = false; btn.textContent = 'Enviar prueba'; }
@@ -216,6 +225,6 @@ function show() {
   if (shown && key !== shown && document.startViewTransition && !still) { const t = document.startViewTransition(paintView); t.ready.catch(() => {}); t.finished.catch(() => {}); } else paintView();
 }
 const badgeMe = () => { const s = P.me(), a = $('#me'); a.innerHTML = s ? em(s.clan) : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-4 3.700-5.600 7.200-5.600s6.400 1.600 7.200 5.600"/></svg><span>Entrar</span>'; a.className = 'glass ' + (s ? 'in ' + s.clan : ''); a.setAttribute('aria-label', s ? 'Mi perfil, ' + s.alias : 'Entrar en mi perfil'); };
-watch(() => { badgeMe(); P.draw(); proofs(); }); badgeMe();
+store.watch(() => { badgeMe(); P.draw(); proofs(); }); badgeMe(); if (acc.on) acc.check();
 const top = () => document.documentElement.classList.toggle('scrolled', scrollY > 30 && !(shown === 'inicio' && scrollY < innerHeight * 2)); addEventListener('scroll', top, { passive: true });
 addEventListener('hashchange', show); show();

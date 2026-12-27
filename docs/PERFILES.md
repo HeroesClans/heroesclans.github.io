@@ -10,7 +10,8 @@ Comprobado el 27/12/2026. Lo marcado como **propuesta** se puede cambiar.
 | Reglas de XP, niveles, rachas, insignias y fragmentos | `js/habits.js`, con tests |
 | Nombre y clan automáticos en Pruebas, Premios y Clanes | Funciona al entrar |
 | Batalla activa en Pruebas | Sale de las fechas de `data/config.json`; el servidor hace la misma comprobación |
-| Cuentas reales, servidor y sincronización con Notion | Sin hacer. Este documento es el plan |
+| Acceso con Google, código personal y 14 días de margen | Programado y con tests (`worker/src/access.js`, `js/account.js`). Apagado hasta tener Cloudflare y Google |
+| Hábitos y progreso en el servidor | Sin hacer. Con cuenta, siguen guardados en cada navegador |
 
 ## Reglas
 
@@ -49,20 +50,31 @@ El navegador puede bloquear cookies entre `github.io` y `workers.dev`. Con un do
 
 ### Quién puede entrar
 
-1. La lista de miembros está en Notion, en «Héroes», con un código personal por persona.
+1. La lista de miembros está en Notion, en «Héroes», con un código personal por persona. Notion lo crea solo en cada fila. Para cambiarlo se escribe otro en «Código nuevo»: la cuenta anterior deja de entrar.
 2. La primera vez se entra con Google y se escriben el nombre de Skool y el código. No hay aprobación a mano.
-3. El Worker une esa cuenta de Google con esa persona. Un código ya usado no sirve para otra cuenta. Tras varios fallos seguidos, se bloquea un rato.
+3. El Worker une esa cuenta de Google con esa persona. Un código ya usado no sirve para otra cuenta. Tras cinco fallos hay que esperar 15 minutos.
 4. Después se entra directamente con Google.
-5. Si alguien se va de Heroes Academy, se apunta la fecha en «Salió el». **Conserva el acceso 14 días.** Si vuelve antes, se borra la fecha y todo sigue igual. Pasado el plazo, el Worker rechaza la sesión, pero no borra su historial.
+5. Si alguien se va de Heroes Academy, se apunta la fecha en «Salió el». **Conserva el acceso 14 días, contando ese.** Si vuelve antes, se borra la fecha y todo sigue igual. Pasado el plazo, el Worker rechaza la sesión, pero no borra su historial.
+
+Los cambios hechos en Notion tardan hasta 15 minutos en notarse. Si Notion no responde, vale lo último que se sabía. La sesión dura 60 días y se guarda en el navegador, sin cookies. De Google solo se guarda un identificador, no el correo.
 
 La fecha de salida se apunta a mano. Automatizarlo queda para más adelante.
 
 La conexión de Notion solo lee e inserta, así que la unión entre cuenta y persona se guarda en D1.
 
+### Encenderlo
+
+1. `npx wrangler d1 create heroesclans` y poner el identificador en `worker/wrangler.toml`.
+2. `npx wrangler d1 execute heroesclans --remote --file schema.sql`.
+3. Poner `GOOGLE_CLIENT_ID` en `worker/wrangler.toml`. En Google, el origen autorizado es `https://heroesclans.github.io`.
+4. `npx wrangler secret put NOTION_API_KEY` (la pega Ale) y `npx wrangler deploy`.
+5. En `data/config.json`: `"access": { "url": "https://…workers.dev", "google": "…" }` y, para las pruebas, `proofs.endpoint`.
+
 ### Tablas de D1
 
+Las del acceso están en `worker/schema.sql`. Las de hábitos son todavía una propuesta:
+
 ```sql
-CREATE TABLE people (id TEXT PRIMARY KEY, google_sub TEXT UNIQUE NOT NULL, skool_name TEXT, alias TEXT, tz TEXT NOT NULL, clan TEXT, notion_page TEXT, created TEXT NOT NULL);
 CREATE TABLE habits (id TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people(id), name TEXT NOT NULL, kind TEXT NOT NULL, created TEXT NOT NULL, archived TEXT);
 CREATE TABLE plans (habit TEXT NOT NULL REFERENCES habits(id), from_day TEXT NOT NULL, days TEXT NOT NULL, PRIMARY KEY (habit, from_day));
 CREATE TABLE marks (person TEXT NOT NULL, day TEXT NOT NULL, habit TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (person, day, habit));
