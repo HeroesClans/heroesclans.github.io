@@ -31,6 +31,8 @@ const { season, battles, clans, history, config } = S, today = localDay();
 const table = standings(season), clan = id => clans.find(c => c.id === id), round = id => season.rounds.find(r => r.id === id);
 const state = b => phase(b, round(b.id), today), left = season.rounds.filter(r => !r.scores).length;
 const current = battles.find(b => state(b) !== 'Finalizada') || battles.at(-1);
+// Entre temporadas: la que recibe pruebas aún no es la de la clasificación. Inicio habla entonces de la nueva
+const fresh = config.proofs.battles.length > 0 && !config.proofs.battles.some(b => battles.find(x => x.id === b.id));
 // Una temporada puede tener un campeón, varios si empatan, o ninguno todavía.
 const won = h => [h.winner ?? []].flat(), titles = id => history.filter(h => won(h).includes(id)).length;
 const champs = h => won(h).map(id => clan(id).name).join(' y ');
@@ -102,8 +104,8 @@ const views = {
     $('#home').innerHTML = `
     ${state(current) === 'Finalizada' ? '' : `<section class="band wrap live">${obj(current.fondo, 1)}<div>${badge(current)}<h2>${esc(current.batalla)}</h2><p class="lead">${esc(current.descripcion)}</p>${facts(current)}<p class="row"><a class="btn" href="#batalla-${current.id}">Abrir la batalla</a></p>${joinSlot(current)}</div></section>`}
     <section class="band wrap"><div class="head"><h2>Cómo se juega</h2></div><ol class="steps"><li><h3>Te asignamos un clan</h3><p>Sirius, Arturo, Vega o Antares. Lo que haces tú cuenta para todos.</p></li><li><h3>Cumple el hábito</h3><p>Cada batalla mide una sola cosa, con un límite de lo que puntúa para el clan.</p></li><li><h3>Entrega tu prueba</h3><p>Los puntos se reparten por puesto: ${season.points.join(', ').replace(/, (\d+)$/, ' y $1')}.</p></li></ol></section>
-    <section class="band wrap"><div class="head split"><div><h2>${left ? 'Así va la temporada' : `Así terminó la temporada ${season.season}`}</h2></div><a class="link" href="#clasificacion">Ver batalla a batalla</a></div>${board(table, r => r.place + '.º')}</section>
-    ${news() ? `<section class="band wrap"><div class="head"><h2>${news()[0] === 'anuncio' ? 'Nueva batalla: ' + esc(news()[1].batalla) : 'Los resultados de ' + esc(news()[1].batalla)}</h2></div>${film(...news())}</section>` : ''}
+    ${fresh ? '' : `<section class="band wrap"><div class="head split"><div><h2>${left ? 'Así va la temporada' : `Así terminó la temporada ${season.season}`}</h2></div><a class="link" href="#clasificacion">Ver batalla a batalla</a></div>${board(table, r => r.place + '.º')}</section>`}
+    ${!fresh && news() ? `<section class="band wrap"><div class="head"><h2>${news()[0] === 'anuncio' ? 'Nueva batalla: ' + esc(news()[1].batalla) : 'Los resultados de ' + esc(news()[1].batalla)}</h2></div>${film(...news())}</section>` : ''}
     ${season.season > 12 ? '' : `<section class="dawn"><div class="art"></div><div class="wrap"><p class="kick">Capítulo 1 · Temporada 1</p><h2>La temporada 13 abre un nuevo capítulo</h2><p class="lead">Doce temporadas cierran el capítulo 0. Lo siguiente está por escribirse.</p><p class="row"><a class="btn" href="#historia">Leer la historia</a></p></div></section>`}`;
   },
   clasificacion() {
@@ -193,8 +195,13 @@ views.habitos = P.habitos; views.perfil = P.perfil;
 // Portada
 $('#hero-kick').textContent = `Temporada ${season.season} · ${season.name}`; $('#hero-title').textContent = headline(table, left);
 $('#hero-lead').textContent = left ? `${state(current) === 'Resultados en revisión' ? `La batalla de ${current.batalla} ya se ha jugado y sus resultados están en revisión` : `${current.batalla}: ${dateRange(current.inicio, current.fin).toLowerCase()}`}. Quedan hasta ${season.points[0]} puntos por repartir.` : 'La temporada ha terminado.';
-$('#foot').textContent = `Temporada ${season.season}`;
-$('#pins').innerHTML = [['sirius', 25.5, 46], ['arturo', 74.5, 46], ['vega', 25.5, 95], ['antares', 74.5, 95]].map(([id, x, y]) => `<div class="pin ${id}" style="left:${x}%;top:${y}%"><b>${table.find(r => r.id === id).points}</b>${clan(id).name}</div>`).join('');
+if (fresh) {
+  const n = nextBattle(config.proofs.battles) || openBattle(config.proofs.battles);
+  $('#hero-kick').textContent = config.proofs.season; $('#hero-title').textContent = 'Los cuatro empiezan de cero';
+  $('#hero-lead').textContent = n ? `${n.name}: ${dateRange(n.inicio, n.fin).toLowerCase()}.` : 'Llegan cuatro batallas nuevas. Los hábitos y las fechas se anunciarán pronto.';
+  $('#hero-go').innerHTML = '<a class="btn" href="#batallas">Ver las batallas</a><a class="btn soft" href="#historia">Leer la historia</a>';
+}
+$('#pins').innerHTML = [['sirius', 25.5, 46], ['arturo', 74.5, 46], ['vega', 25.5, 95], ['antares', 74.5, 95]].map(([id, x, y]) => `<div class="pin ${id}" style="left:${x}%;top:${y}%">${fresh ? '' : `<b>${table.find(r => r.id === id).points}</b>`}${clan(id).name}</div>`).join('');
 const heroAsk = hero($('#hero'), $('#gem'), $('#pins'), $('#copy1'), $('#copy2')), paraAsk = parallax();
 if (still) $('#copy2').hidden = true;
 views.inicio();
@@ -260,6 +267,7 @@ function show() {
       const el = $(`[data-view=${id}]`); if (id !== 'inicio' && id !== 'pruebas') el.innerHTML = views[id](h.slice(8));
       $$('.view').forEach(v => { v.hidden = v !== el; });
       $$('#nav a').forEach(a => a.dataset.to === (battle ? config.proofs.battles.some(b => b.id === h.slice(8)) ? 'batallas' : 'clasificacion' : id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+      $('#foot').textContent = fresh && ['inicio', 'batallas', 'pruebas'].includes(id) ? config.proofs.season : `Temporada ${season.season}`;
       askJoin(); if (id === 'clanes' && acc.on) mates();
       objects(el); players(el); document.title = id === 'inicio' ? 'HeroesClans' : (battle ? battles.find(b => b.id === h.slice(8))?.batalla || 'Batallas' : id === 'perfil' ? 'Mi perfil' : VIEWS.find(v => v[0] === id)[1]) + ' · HeroesClans';
       if (shown) $('#contenido').focus({ preventScroll: true }); shown = key;
