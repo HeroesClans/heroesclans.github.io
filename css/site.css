@@ -236,5 +236,6 @@ header::before{content:"";position:absolute;z-index:-1;inset:-20px 0 -26px;backg
 /* Sin esto, el navegador pinta de blanco el fondo del botón de Google */
 iframe[src*="accounts.google.com"]{color-scheme:light}
 
-/* Intro al iniciar sesión */
+/* Intro: al cargar la página y al iniciar sesión */
 #intro{position:fixed;inset:0;z-index:200;background:#000;cursor:pointer}#intro canvas{position:absolute;inset:0;width:100%;height:100%}#intro .who{position:absolute;inset:auto 24px clamp(64px,9vh,120px);text-align:center;opacity:0}#intro .who p{margin:0;font-weight:700;font-size:clamp(24px,3.2vw,38px);line-height:1.2;overflow-wrap:anywhere}#intro .who span{display:block;margin-top:8px;font-weight:600;font-size:16px;color:var(--c)}#intro button{position:absolute;right:20px;bottom:20px;padding:12px 18px;border:0;border-radius:99px;background:#ffffff14;color:var(--ink);font:600 14px Manrope,sans-serif;cursor:pointer;opacity:0}#intro button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.opening body::before{content:"";position:fixed;inset:0;z-index:199;background:#000}#intro{touch-action:none}#intro .gate{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:34px;transition:opacity .5s}#intro .gate img{width:min(46vmin,300px);animation:wait 3.2s ease-in-out infinite alternate}#intro .gate button{position:static;opacity:1;padding:16px 40px;font-size:17px;background:var(--ink);color:#0b0812}#intro .gate.go{opacity:0;pointer-events:none}@keyframes wait{from{opacity:.55;transform:scale(.96)}to{opacity:1;transform:none}}
