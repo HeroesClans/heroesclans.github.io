@@ -1,6 +1,6 @@
 import { after, esc, localDay, dateRange, monthName, standings, roundTable, phase, headline, rankPeople, validateProof, parseResult, openBattle, nextBattle } from './core.js';
 import { stars, hero, objects, parallax, liquid, still, pill, glide } from './visual.js';
-import { profile } from './profile.js'; import { complete, create } from './habits.js'; import { player, players } from './player.js'; import * as store from './store.js'; import { account } from './account.js';
+import { profile } from './profile.js'; import { complete, create } from './habits.js'; import { player, players } from './player.js'; import * as store from './store.js'; import { account } from './account.js'; import { intro } from './intro.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const load = n => fetch(`data/${n}.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error(n); return r.json(); });
@@ -40,7 +40,9 @@ const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 const trial = new URLSearchParams(location.search).get('prueba');
 try { if (trial === 'entrada') localStorage.setItem('heroesclans.prueba', '1'); if (trial === 'fin') localStorage.removeItem('heroesclans.prueba'); } catch {}
 const testing = (() => { try { return localStorage.getItem('heroesclans.prueba') === '1'; } catch { return false; } })();
-const acc = account(config.access ?? (testing ? config.accessTest : null), { onChange: p => { identify(p); store.refresh(); if (p) { store.sync(); mates(); } } });
+const acc = account(config.access ?? (testing ? config.accessTest : null), { onChange: p => { identify(p); store.refresh(); if (p) { store.sync(); mates(); } }, onEnter: p => welcome(p) });
+// La intro sale al iniciar sesión, no en cada visita
+function welcome(p = acc.person()) { const c = p && !p.neutral && clans.find(x => x.name === p.clan); if (p) return intro({ name: p.alias, clan: c?.id, label: c ? c.name : 'HeroesClans' }); }
 function identify(p) {
   const c = p && clans.find(x => x.name === p.clan)?.id; store.use(c ? 'heroesclans.cuenta.v1.' + p.id : null); if (!c) return;
   if (!store.get()) store.start(create({ id: p.id, name: p.nombre, clan: c, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, season: season.season }));
@@ -50,7 +52,7 @@ function identify(p) {
 let ours = null;
 async function mates() { const id = acc.person()?.id; if (ours?.id !== id) ours = null; if (!acc.person()?.clan || ours && Date.now() - ours.at < 3e5) return; try { const d = await acc.api('/clan'); if (acc.person()?.id === id) { ours = { ...d, id, at: Date.now() }; if (shown === 'heroes') views.heroes.draw(); } } catch {} }
 if (acc.on) { store.remote(async (ops, tz) => (await acc.api('/perfil', { ops, tz })).perfil); identify(acc.person()); }
-const P = profile({ season, battles, clans, table, left, em, obj, acc });
+const P = profile({ season, battles, clans, table, left, em, obj, acc, welcome });
 
 const badge = b => `<span class="state ${/curso|abierta/.test(state(b)) ? 'on' : ''}">${state(b)}</span>`;
 

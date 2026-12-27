@@ -2,7 +2,7 @@
 // Está apagada mientras data/config.json no tenga "access": { "url": servidor, "google": identificador de cliente }.
 import { esc } from './core.js';
 const KEY = 'heroesclans.sesion', GSI = 'https://accounts.google.com/gsi/client';
-export function account(cfg, { onChange, fetcher = (...a) => fetch(...a), storage = globalThis.localStorage } = {}) {
+export function account(cfg, { onChange, onEnter, fetcher = (...a) => fetch(...a), storage = globalThis.localStorage } = {}) {
   const on = !!(cfg?.url && cfg?.google); let saved = null, pending = null, note = '', busy = false, box = null, kept = {};
   if (on) try { saved = JSON.parse(storage.getItem(KEY)); } catch {}
   const save = s => { saved = s; try { s ? storage.setItem(KEY, JSON.stringify(s)) : storage.removeItem(KEY); } catch {} onChange?.(person()); };
@@ -17,12 +17,12 @@ export function account(cfg, { onChange, fetcher = (...a) => fetch(...a), storag
   async function api(path, body) { try { return await call(path, body); } catch (e) { if (['sesion', 'fuera', 'codigo'].includes(e.code)) check(); throw e; } }
   async function google(credential) {
     if (busy) return; busy = true; note = ''; paint();
-    try { const d = await call('/entrar', { google: credential }); pending = null; busy = false; save(d); }
+    try { const d = await call('/entrar', { google: credential }); pending = null; busy = false; save(d); onEnter?.(person()); }
     catch (e) { busy = false; if (e.code === 'codigo') pending = credential; else note = e.message; paint(); }
   }
   async function link(nombre, codigo) {
     if (busy) return; busy = true; note = ''; kept = { nombre, codigo }; paint();
-    try { const d = await call('/vincular', { google: pending, nombre, codigo }); pending = null; kept = {}; busy = false; save(d); }
+    try { const d = await call('/vincular', { google: pending, nombre, codigo }); pending = null; kept = {}; busy = false; save(d); onEnter?.(person()); }
     catch (e) { busy = false; note = e.message; if (e.code === 'google') pending = null; paint(); }
   }
   async function leave() { const out = saved && call('/salir', {}).catch(() => {}); note = ''; globalThis.google?.accounts?.id.disableAutoSelect(); save(null); await out; }
