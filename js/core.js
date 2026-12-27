@@ -6,6 +6,8 @@ export const localDay = (d = new Date()) => [d.getFullYear(), String(d.getMonth(
 export const dayIn = (tz, d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 // La batalla que admite pruebas hoy, según sus fechas. Los plazos se cuentan con el día de Madrid.
 export const openBattle = (list, today = dayIn('Europe/Madrid')) => list.find(b => b.inicio && b.inicio <= today && today <= (b.entrega || b.fin || b.inicio)) || null;
+// Uno se puede apuntar desde que se publica la fecha hasta el último día de la batalla
+export const joinBattle = (list, today = dayIn('Europe/Madrid')) => list.filter(b => b.inicio && today <= (b.fin || b.inicio)).sort((a, b) => a.inicio.localeCompare(b.inicio))[0] || null;
 export const nextBattle = (list, today = dayIn('Europe/Madrid')) => list.filter(b => b.inicio > today).sort((a, b) => a.inicio.localeCompare(b.inicio))[0] || null;
 const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];

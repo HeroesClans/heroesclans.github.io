@@ -2,7 +2,8 @@
 // La web manda operaciones y el servidor las aplica con las mismas reglas (js/habits.js) sobre lo último guardado,
 // así dos dispositivos pueden marcar a la vez. Nombre, alias, clan y batallas nunca se aceptan de la web.
 import { dayIn } from '../../js/core.js'; import { create, reduce, addDays } from '../../js/habits.js';
-import { HEROES } from './notion.js'; import { rows, season } from './site.js'; import { Denied, member, active, seat } from './access.js';
+import { HEROES } from './notion.js'; import { rows, season } from './site.js'; import { Denied, member, active, seat, plain } from './access.js';
+const CLANES = '443a8b71-bcb6-810e-b32d-000b77b528e6', INVITE = /^https:\/\/chat\.whatsapp\.com\/[\w-]+\/?(\?.*)?$/;
 export const REGISTROS = '443a8b71-bcb6-81a2-9f27-000bac9d1196';
 const FRESH = 15 * 6e4, MAX_HABITS = 100, BADGES = ['primer-habito', 'semana-plan', 'lectura-20', 'temporada-completa'];
 const isDay = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
@@ -54,8 +55,10 @@ export async function sync(person, { ops, tz }, env) {
 // Quien lidera ve además quién de su clan ha entregado cada batalla, sin cifras hasta que se publican.
 async function ranking(env) {
   const S = await season(env), every = S.battles.map(b => b.page), shown = S.battles.map(b => b.published ? b.page : null);
-  const [people, all] = await Promise.all([rows(HEROES, env), every.some(Boolean) ? rows(REGISTROS, env, { and: [valid, { or: every.filter(Boolean).map(contains => ({ property: 'Batalla', relation: { contains } })) }] }, 20) : []]);
+  const [people, groups, all] = await Promise.all([rows(HEROES, env), rows(CLANES, env), every.some(Boolean) ? rows(REGISTROS, env, { and: [valid, { or: every.filter(Boolean).map(contains => ({ property: 'Batalla', relation: { contains } })) }] }, 20) : []]);
   const R = all.map(r => ({ who: rel(r.properties['Héroe']), battle: rel(r.properties.Batalla), n: r.properties.Resultado?.number })).filter(r => r.who.length === 1 && r.battle.length === 1 && r.n > 0);
+  // La invitación de WhatsApp solo se da a su clan: nunca va en los datos públicos de la web
+  const links = Object.fromEntries(groups.map(g => [plain(g.properties.Clan), g.properties.WhatsApp?.url]).filter(([c, u]) => c && INVITE.test(u || '')));
   const best = shown.map(b => Math.max(...R.filter(r => r.battle[0] === b).map(r => r.n)));
   const members = people.map(member).filter(m => m.clan && m.name && active(m)), tag = m => ({ page: m.page, clan: m.clan, alias: m.alias || m.name, ...(m.leader && { lider: true }) });
   const team = members.map(m => ({ ...tag(m), hecho: every.map(b => !!b && R.some(r => r.who[0] === m.page && r.battle[0] === b)) }));
@@ -64,12 +67,12 @@ async function ranking(env) {
     const results = shown.map(b => { const mine = R.filter(r => r.who[0] === m.page && r.battle[0] === b); return b && mine.length === 1 ? mine[0].n : null; });
     return { ...tag(m), results, points: results.map((x, i) => x === null ? null : Math.round(x / best[i] * 10000) / 100) };
   }).filter(m => m.results.some(x => x !== null));
-  return { batallas: S.battles.map(b => b.id), list, team };
+  return { batallas: S.battles.map(b => b.id), list, team, links };
 }
 export async function clan(person, env) {
   if (!seat(person)) throw new Denied(409, 'clan', 'Todavía no tienes clan.');
-  const now = Date.now(), kept = await env.DB.prepare('SELECT json, at FROM cache WHERE key = ?').bind('clanes.v2').first(); let data = kept && JSON.parse(kept.json);
-  if (!kept || now - kept.at > FRESH) try { data = await ranking(env); await env.DB.prepare('INSERT INTO cache (key, json, at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET json = ?2, at = ?3').bind('clanes.v2', JSON.stringify(data), now).run(); } catch (e) { if (!data) throw e; console.error('Clasificación: ' + e.message); }
+  const now = Date.now(), kept = await env.DB.prepare('SELECT json, at FROM cache WHERE key = ?').bind('clanes.v3').first(); let data = kept && JSON.parse(kept.json);
+  if (!kept || now - kept.at > FRESH) try { data = await ranking(env); await env.DB.prepare('INSERT INTO cache (key, json, at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET json = ?2, at = ?3').bind('clanes.v3', JSON.stringify(data), now).run(); } catch (e) { if (!data) throw e; console.error('Clasificación: ' + e.message); }
   const mine = l => l.filter(h => person.admin || h.clan === person.clan).map(({ page, ...h }) => ({ ...h, yo: page === person.page }));
-  return { clan: seat(person), ...(person.admin && { todos: true }), batallas: data.batallas, heroes: mine(data.list), ...((person.admin || person.leader) && { equipo: mine(data.team) }) };
+  return { clan: seat(person), ...(person.admin && { todos: true }), batallas: data.batallas, invitaciones: Object.fromEntries(Object.entries(data.links).filter(([c]) => person.admin || c === person.clan)), heroes: mine(data.list), ...((person.admin || person.leader) && { equipo: mine(data.team) }) };
 }

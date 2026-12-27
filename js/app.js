@@ -1,4 +1,4 @@
-import { after, esc, localDay, dateRange, monthName, standings, roundTable, phase, headline, rankPeople, validateProof, parseResult, openBattle, nextBattle, ledFor } from './core.js';
+import { after, esc, localDay, dateRange, monthName, standings, roundTable, phase, headline, rankPeople, validateProof, parseResult, openBattle, nextBattle, joinBattle, ledFor } from './core.js';
 import { stars, hero, objects, parallax, liquid, still, pill, glide } from './visual.js';
 import { profile } from './profile.js'; import { complete, create } from './habits.js'; import { player, players } from './player.js'; import * as store from './store.js'; import { account } from './account.js'; import { intro } from './intro.js'; import { tour } from './tour.js';
 
@@ -40,7 +40,7 @@ const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 const trial = new URLSearchParams(location.search).get('prueba');
 try { if (trial === 'entrada') localStorage.setItem('heroesclans.prueba', '1'); if (trial === 'fin') localStorage.removeItem('heroesclans.prueba'); } catch {}
 const testing = (() => { try { return localStorage.getItem('heroesclans.prueba') === '1'; } catch { return false; } })();
-const acc = account(config.access ?? (testing ? config.accessTest : null), { onChange: p => { identify(p); store.refresh(); if (p) { store.sync(); mates(); } }, onEnter: p => hello(p) });
+const acc = account(config.access ?? (testing ? config.accessTest : null), { onChange: p => { identify(p); store.refresh(); joined = null; if (p) { store.sync(); mates(); } askJoin(); }, onEnter: p => hello(p) });
 // La intro sale al iniciar sesión y cada vez que se carga la página. Sin sesión, saluda con el nombre de la web
 function welcome(p = acc.person() || P.me()) { const c = p && !p.neutral && !(p === P.me() && P.neutral()) && clans.find(x => x.name === p.clan || x.id === p.clan); return intro({ name: p?.alias || 'HeroesClans', clan: c?.id, label: c ? c.name : p?.alias ? 'HeroesClans' : 'Una estrella, cuatro clanes' }); }
 // Y la primera vez, después de la intro, el recorrido
@@ -51,8 +51,33 @@ function identify(p) {
   const s = store.get(); if (s.name !== p.nombre || s.alias !== p.alias || s.clan !== c) store.patch({ name: p.nombre, alias: p.alias, clan: c });
 }
 // Clasificación interna: con sesión, cada persona ve la de su clan
+// La invitación de WhatsApp llega del servidor y solo para el clan de cada persona
+const invite = c => {
+  if (!acc.on) return ''; const p = acc.person(); if (!p) return '<a class="btn soft" href="#perfil">Entra para ver el grupo</a>';
+  const u = ours?.id === p.id ? ours.invitaciones?.[c.name] : null; if (/^https:\/\/chat\.whatsapp\.com\/[\w-]+/.test(u || '')) return `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Entrar en WhatsApp</a>`;
+  return p.clan === c.name && !p.neutral ? '<button class="btn soft" disabled>Invitación pendiente</button>' : '';
+};
+// «Participo»: sale en la batalla a la que uno se puede apuntar, donde haya un hueco [data-join]
+let joined = null, joining = false;
+const joinSlot = b => acc.on && b && joinBattle(config.proofs.battles)?.id === b.id ? '<div data-join></div>' : '';
+function paintJoin(err = '') {
+  const p = acc.person(), j = joined, n = j?.total ? (j.total === 1 ? 'Se ha apuntado 1 persona.' : `Se han apuntado ${j.total} personas.`) : '';
+  $$('[data-join]').forEach(el => {
+    if (!p) el.innerHTML = '<p class="row"><a class="btn soft" href="#perfil">Entra para apuntarte</a></p>';
+    else if (!j?.batalla) el.innerHTML = '';
+    else if (p.neutral) el.innerHTML = n ? `<p class="hint">${n}</p>` : '';
+    else el.innerHTML = `<p class="row"><button class="btn ${j.yo ? 'soft' : ''}" type="button" ${joining ? 'disabled' : ''}>${j.yo ? 'Ya no participo' : 'Participo'}</button></p><p class="hint" role="status">${j.yo ? 'Te has apuntado. ' : ''}${n}</p>${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}`;
+    const b = el.querySelector('button'); if (b) b.onclick = () => askJoin(!j.yo);
+  });
+}
+async function askJoin(si) {
+  if (!$('[data-join]')) return; if (!acc.person()) return paintJoin(); if (joining) return;
+  joining = true; paintJoin(); let err = '';
+  try { joined = await acc.api('/apuntar', si === undefined ? {} : { si, batalla: joined.batalla }); } catch (e) { if (si !== undefined) err = e.message; }
+  joining = false; paintJoin(err);
+}
 let ours = null;
-async function mates() { const id = acc.person()?.id; if (ours?.id !== id) ours = null; if (!acc.person()?.clan || ours && Date.now() - ours.at < 3e5) return; try { const d = await acc.api('/clan'); if (acc.person()?.id === id) { ours = { ...d, id, at: Date.now() }; if (shown === 'heroes') views.heroes.draw(); } } catch {} }
+async function mates() { const id = acc.person()?.id; if (ours?.id !== id) ours = null; if (!acc.person()?.clan || ours && Date.now() - ours.at < 3e5) return; try { const d = await acc.api('/clan'); if (acc.person()?.id === id) { ours = { ...d, id, at: Date.now() }; if (shown === 'heroes') views.heroes.draw(); if (shown === 'clanes') $$('[data-inv]').forEach(el => { el.innerHTML = invite(clan(el.dataset.inv)); }); } } catch {} }
 if (acc.on) { store.remote(async (ops, tz) => (await acc.api('/perfil', { ops, tz })).perfil); identify(acc.person()); }
 const P = profile({ season, battles, clans, table, left, em, obj, acc, welcome });
 
@@ -72,7 +97,7 @@ const views = {
   inicio() {
     // De más a menos urgente: la batalla si está viva, cómo se juega, la clasificación y el último vídeo
     $('#home').innerHTML = `
-    ${state(current) === 'Finalizada' ? '' : `<section class="band wrap live">${obj(current.fondo, 1)}<div>${badge(current)}<h2>${esc(current.batalla)}</h2><p class="lead">${esc(current.descripcion)}</p>${facts(current)}<p class="row"><a class="btn" href="#batalla-${current.id}">Abrir la batalla</a></p></div></section>`}
+    ${state(current) === 'Finalizada' ? '' : `<section class="band wrap live">${obj(current.fondo, 1)}<div>${badge(current)}<h2>${esc(current.batalla)}</h2><p class="lead">${esc(current.descripcion)}</p>${facts(current)}<p class="row"><a class="btn" href="#batalla-${current.id}">Abrir la batalla</a></p>${joinSlot(current)}</div></section>`}
     <section class="band wrap"><div class="head"><h2>Cómo se juega</h2></div><ol class="steps"><li><h3>Te asignamos un clan</h3><p>Sirius, Arturo, Vega o Antares. Lo que haces tú cuenta para todos.</p></li><li><h3>Cumple el hábito</h3><p>Cada batalla mide una sola cosa, con un límite de lo que puntúa para el clan.</p></li><li><h3>Entrega tu prueba</h3><p>Los puntos se reparten por puesto: ${season.points.join(', ').replace(/, (\d+)$/, ' y $1')}.</p></li></ol></section>
     <section class="band wrap"><div class="head split"><div><h2>${left ? 'Así va la temporada' : `Así terminó la temporada ${season.season}`}</h2></div><a class="link" href="#clasificacion">Ver batalla a batalla</a></div>${board(table, r => r.place + '.º')}</section>
     ${news() ? `<section class="band wrap"><div class="head"><h2>${news()[0] === 'anuncio' ? 'Nueva batalla: ' + esc(news()[1].batalla) : 'Los resultados de ' + esc(news()[1].batalla)}</h2></div>${film(...news())}</section>` : ''}
@@ -89,7 +114,7 @@ const views = {
   batalla(id) {
     const i = battles.findIndex(b => b.id === id), b = battles[i]; if (!b) { location.replace('#batallas'); return ''; }
     const r = round(id), rows = roundTable(season, r), next = battles[(i + 1) % battles.length];
-    return `<div class="wrap page"><div class="live">${obj(b.fondo, 1)}<div>${badge(b)}<h1>${esc(b.batalla)}</h1><p class="lead">${esc(b.descripcion)}</p>${facts(b)}</div></div>
+    return `<div class="wrap page"><div class="live">${obj(b.fondo, 1)}<div>${badge(b)}<h1>${esc(b.batalla)}</h1><p class="lead">${esc(b.descripcion)}</p>${facts(b)}${joinSlot(b)}</div></div>
     <div class="band"><div class="head"><h2>${rows.length ? headline(rows, 0).replace(/ gana por .*/, ' gana la batalla') : 'Todavía no hay puntos'}</h2><p class="lead">${esc(r?.note || (state(b) === 'Resultados en revisión' ? 'La entrega ha terminado. Los puntos aparecerán aquí cuando se validen las pruebas.' : ''))}</p></div>${rows.length ? cards(rows, b.id) : ''}</div>
     ${has(rows.length ? 'resultado' : 'anuncio', b) ? `<div class="band"><div class="head"><h2>${rows.length ? 'Así se decidió' : 'El anuncio'}</h2></div>${film(rows.length ? 'resultado' : 'anuncio', b)}` : '<div>'}
     <p class="row" style="margin-top:32px">${r?.source ? `<a class="btn" href="${esc(r.source)}" target="_blank" rel="noopener">Resultados en Skool</a>` : ''}<a class="btn soft" href="#batalla-${next.id}">Siguiente: ${esc(next.batalla)}</a></p></div></div>`;
@@ -155,7 +180,7 @@ const views = {
   },
   clanes() {
     const neutral = P.neutral(), mine = neutral ? null : P.me()?.clan;
-    return `<div class="wrap page"><div class="head"><h1>${mine ? 'Tu clan es ' + clan(mine).name : 'Cuatro estrellas'}</h1><p class="lead">El clan no se elige: se asigna con un formulario. Cada uno tiene su propio grupo de WhatsApp.</p>${/^https:\/\//.test(config.clanForm || '') && !mine && !neutral ? `<p class="row"><a class="btn" href="${esc(config.clanForm)}" target="_blank" rel="noopener">Pedir clan</a></p>` : ''}</div><div class="four">${clans.map(c => { const t = table.find(r => r.id === c.id), ok = /^https:\/\/chat\.whatsapp\.com\/[\w-]+/.test(c.url || ''); return `<article class="clan ${c.id} ${mine === c.id ? 'mine' : ''}">${obj('clan-' + c.id, 1)}<h2>${c.name}</h2><p>${t.place}.º con ${t.points} puntos<br>${plural(titles(c.id), 'título', 'títulos')}<br>Lidera ${esc(c.leader)}${c.led?.length ? `<br><span class="led">${ledFor(c.led)}</span>` : ''}${c.members ? `<br>${c.members} miembros al inicio` : ''}</p>${mine && mine !== c.id ? '' : ok ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Entrar en WhatsApp</a>` : '<button class="btn soft" disabled>Invitación pendiente</button>'}</article>`; }).join('')}</div></div>`;
+    return `<div class="wrap page"><div class="head"><h1>${mine ? 'Tu clan es ' + clan(mine).name : 'Cuatro estrellas'}</h1><p class="lead">El clan no se elige: se asigna con un formulario. Cada uno tiene su propio grupo de WhatsApp.</p>${/^https:\/\//.test(config.clanForm || '') && !mine && !neutral ? `<p class="row"><a class="btn" href="${esc(config.clanForm)}" target="_blank" rel="noopener">Pedir clan</a></p>` : ''}</div><div class="four">${clans.map(c => { const t = table.find(r => r.id === c.id), near = !mine || mine === c.id; return `<article class="clan ${c.id} ${mine === c.id ? 'mine' : ''}">${obj('clan-' + c.id, 1)}<h2>${c.name}</h2><p>${t.place}.º con ${t.points} puntos<br>${plural(titles(c.id), 'título', 'títulos')}<br>Lidera ${esc(c.leader)}${c.led?.length ? `<br><span class="led">${ledFor(c.led)}</span>` : ''}${c.members ? `<br>${c.members} miembros al inicio` : ''}</p>${near ? `<div data-inv="${c.id}">${invite(c)}</div>` : ''}</article>`; }).join('')}</div></div>`;
   }
 };
 
@@ -179,6 +204,7 @@ const online = !!config.proofs.endpoint;
 let trying = false;
 function proofs() {
   const list = config.proofs.battles, open = openBattle(list), next = nextBattle(list), b = open || (trying ? list[0] : null), s = P.me(), locked = online && open && !s;
+  $('#proof-join').innerHTML = joinSlot(joinBattle(list)); askJoin();
   form.hidden = !b || locked; $('#proof-try').hidden = !!b; form.batalla.value = b?.id || '';
   $('#proof-state').textContent = open ? (online ? 'La entrega está abierta.' : 'Vista previa: todavía no se envía nada.') : b ? 'Esto es un ejemplo. No se envía nada.' : next ? `Ahora no hay ninguna entrega abierta. La próxima es ${next.name}, ${dateRange(next.inicio, next.fin).toLowerCase()}.` : 'Ahora no hay ninguna entrega abierta. Las fechas de la próxima temporada se anunciarán en el calendario.';
   if (locked) $('#proof-state').innerHTML = 'La entrega está abierta. <a class="link" href="#perfil">Entra en tu perfil</a> para enviar tu prueba.';
@@ -230,6 +256,7 @@ function show() {
       const el = $(`[data-view=${id}]`); if (id !== 'inicio' && id !== 'pruebas') el.innerHTML = views[id](h.slice(8));
       $$('.view').forEach(v => { v.hidden = v !== el; });
       $$('#nav a').forEach(a => a.dataset.to === (battle ? 'batallas' : id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+      askJoin(); if (id === 'clanes' && acc.on) mates();
       objects(el); players(el); document.title = id === 'inicio' ? 'HeroesClans' : (battle ? battles.find(b => b.id === h.slice(8))?.batalla || 'Batallas' : id === 'perfil' ? 'Mi perfil' : VIEWS.find(v => v[0] === id)[1]) + ' · HeroesClans';
       if (shown) $('#contenido').focus({ preventScroll: true }); shown = key;
     }

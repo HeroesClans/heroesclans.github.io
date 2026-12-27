@@ -2,6 +2,7 @@
 // La lista de miembros es la base «Héroes» de Notion. Quien se va conserva el acceso GRACE días y nunca pierde su historial.
 import { dayIn } from '../../js/core.js';
 import { notion, post, HEROES } from './notion.js'; import { sync, clan } from './profile.js';
+import { count, join } from './join.js';
 export const GRACE = 14;
 const DAY = 864e5, SESSION = 60 * DAY, FRESH = 15 * 6e4, WINDOW = 15 * 6e4, MAX_TRIES = 5, MAX_IP = 60;
 export class Denied extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
@@ -34,7 +35,7 @@ export async function verifyGoogle(token, env) {
 }
 
 // Una fila de «Héroes»
-const plain = p => (p?.title ?? p?.rich_text ?? []).map(t => t.plain_text ?? '').join('').trim();
+export const plain = p => (p?.title ?? p?.rich_text ?? []).map(t => t.plain_text ?? '').join('').trim();
 // Temporadas como líder: «T9», «T12»… quedan en números y en orden
 const seasons = p => (p?.multi_select ?? []).map(o => +/\d+/.exec(o.name)?.[0]).filter(Boolean).sort((a, b) => a - b);
 export const member = page => { const p = page.properties; return { page: page.id, name: plain(p['Nombre Skool']), alias: plain(p.Alias) || null, clan: p.Clan?.select?.name ?? null, left_on: p['Salió el']?.date?.start?.slice(0, 10) ?? null, code: cleanCode(p['Código']?.formula?.string), admin: p.Administrador?.checkbox ? 1 : 0, leader: p['Líder de clan']?.checkbox && p.Clan?.select ? 1 : 0, led: JSON.stringify(seasons(p['Temporadas de líder'])), gone: page.in_trash || page.archived ? 1 : 0 }; };
@@ -109,10 +110,12 @@ async function link({ google, nombre, codigo }, env, request) {
 export async function access(path, request, env) {
   if (path === '/yo' && request.method === 'GET') return { persona: show(await whoIs(request, env)) };
   if (path === '/clan' && request.method === 'GET') return clan(await whoIs(request, env), env);
+  if (path === '/apuntados' && request.method === 'GET') return count(request.url, env);
   if (request.method !== 'POST') throw new Denied(405, 'metodo', 'Método no permitido.');
   if (path === '/salir') { const t = bearer(request); if (t) await env.DB.prepare('DELETE FROM sessions WHERE hash = ?').bind(await hash(t)).run(); return { ok: true }; }
   let body; try { const t = await request.text(); if (t.length < 1e5) body = JSON.parse(t); } catch {} if (!body || typeof body !== 'object') throw new Denied(400, 'datos', 'Petición no válida.');
   if (path === '/perfil') return sync(await whoIs(request, env), body, env);
+  if (path === '/apuntar') return join(await whoIs(request, env), body, env);
   if (path === '/entrar') return enter(body, env);
   if (path === '/vincular') return link(body, env, request);
   throw new Denied(404, 'ruta', 'No existe.');

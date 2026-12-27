@@ -62,6 +62,10 @@ Los cambios hechos en Notion tardan hasta 15 minutos en notarse. Si Notion no re
 
 **Administrar:** quien tiene marcada «Administrador» en «Héroes» conserva siempre el acceso y ve la clasificación interna de los cuatro clanes. No ve los hábitos de nadie. Sin clan, lleva el símbolo de HeroesClans, no cuenta para ninguno y no puede enviar pruebas.
 
+**WhatsApp:** el enlace de cada clan se pega en «Clanes», columna «WhatsApp». Lo da el servidor en `/clan`, solo a su clan y a quien administra. No va en los datos públicos.
+
+**«Participo»:** sale en Inicio, en la batalla y en Pruebas mientras no haya terminado la batalla. Se guarda en la tabla `joins`. `/apuntados` da el total sin nombres.
+
 **Liderar un clan:** se marca «Líder de clan» en su ficha de «Héroes», una persona por clan. Lleva la etiqueta de líder en su perfil y en la clasificación interna, y en Héroes ve «Tu equipo»: quién ha entregado cada batalla y a quién le falta, sin cifras hasta que se publican. «Temporadas de líder» se escribe a mano al acabar cada temporada, se ve en su perfil y en Clanes, y se conserva al dejar de liderar. El nombre que sale en Clanes es el de la base «Clanes».
 
 La fecha de salida se apunta a mano. Automatizarlo queda para más adelante.

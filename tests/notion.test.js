@@ -30,9 +30,9 @@ test('Notion: lo imposible para todo sin tocar la web', () => {
   assert.throws(() => run(s => { s.temporadas[0]['Mostrar en web'] = true; }), /una sola/); assert.throws(() => run(s => { s.batallas = []; }), /ninguna batalla/); assert.throws(() => run(s => { bat(s, 4).Tema = null; }), /tema/);
   assert.throws(() => run(s => { bat(s, 4)['Número'] = 3; }), /mismo número/); assert.throws(() => run(s => { bat(s, 4)['Entrega hasta'].start = '2026-12-20'; }), /antes/); assert.throws(() => run(s => { s.clanes.pop(); }), /Antares/);
 });
-test('Notion: solo salen invitaciones de WhatsApp', () => {
+test('Notion: las invitaciones de WhatsApp nunca salen en los datos públicos', () => {
   const r = run(s => { s.clanes[0].WhatsApp = 'https://chat.whatsapp.com/AbC123'; s.clanes[1].WhatsApp = 'https://ejemplo.test/x'; });
-  assert.equal(r.data.clans.find(c => c.id === 'sirius').url, 'https://chat.whatsapp.com/AbC123'); assert.equal(r.data.clans.find(c => c.id === 'arturo').url, null); assert.equal(r.warn.length, 1);
+  assert.ok(!/whatsapp|AbC123/i.test(JSON.stringify(r.data))); assert.equal(r.warn.length, 1);
 });
 test('Notion: estrenar temporada empieza de cero', () => {
   const { data } = run(s => { s.temporadas[1]['Mostrar en web'] = false; s.temporadas[0]['Mostrar en web'] = true; Object.assign(bat(s, 1, 1), { Batalla: 'Lectura', Tema: 'lectura', 'Publicar batalla': true }); });
