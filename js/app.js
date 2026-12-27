@@ -70,11 +70,12 @@ const tile = b => { const w = roundTable(season, round(b.id)).filter(r => r.plac
 
 const views = {
   inicio() {
+    // De más a menos urgente: la batalla si está viva, cómo se juega, la clasificación y el último vídeo
     $('#home').innerHTML = `
-    <section class="band wrap"><div class="head split"><div><h2>Así va la temporada</h2></div><a class="link" href="#clasificacion">Ver batalla a batalla</a></div>${board(table, r => r.place + '.º')}</section>
-    ${news() ? `<section class="band wrap"><div class="head"><h2>${news()[0] === 'anuncio' ? 'Nueva batalla: ' + esc(news()[1].batalla) : 'Los resultados de ' + esc(news()[1].batalla)}</h2></div>${film(...news())}</section>` : ''}
-    <section class="band wrap live">${obj(current.fondo, 1)}<div>${badge(current)}<h2>${esc(current.batalla)}</h2><p class="lead">${esc(current.descripcion)}</p>${facts(current)}<p class="row"><a class="btn" href="#batalla-${current.id}">Abrir la batalla</a></p></div></section>
+    ${state(current) === 'Finalizada' ? '' : `<section class="band wrap live">${obj(current.fondo, 1)}<div>${badge(current)}<h2>${esc(current.batalla)}</h2><p class="lead">${esc(current.descripcion)}</p>${facts(current)}<p class="row"><a class="btn" href="#batalla-${current.id}">Abrir la batalla</a></p></div></section>`}
     <section class="band wrap"><div class="head"><h2>Cómo se juega</h2></div><ol class="steps"><li><h3>Te asignamos un clan</h3><p>Sirius, Arturo, Vega o Antares. Lo que haces tú cuenta para todos.</p></li><li><h3>Cumple el hábito</h3><p>Cada batalla mide una sola cosa, con un límite de lo que puntúa para el clan.</p></li><li><h3>Entrega tu prueba</h3><p>Los puntos se reparten por puesto: ${season.points.join(', ').replace(/, (\d+)$/, ' y $1')}.</p></li></ol></section>
+    <section class="band wrap"><div class="head split"><div><h2>${left ? 'Así va la temporada' : `Así terminó la temporada ${season.season}`}</h2></div><a class="link" href="#clasificacion">Ver batalla a batalla</a></div>${board(table, r => r.place + '.º')}</section>
+    ${news() ? `<section class="band wrap"><div class="head"><h2>${news()[0] === 'anuncio' ? 'Nueva batalla: ' + esc(news()[1].batalla) : 'Los resultados de ' + esc(news()[1].batalla)}</h2></div>${film(...news())}</section>` : ''}
     ${season.season > 12 ? '' : `<section class="dawn"><div class="art"></div><div class="wrap"><p class="kick">Capítulo 1 · Temporada 1</p><h2>La temporada 13 abre un nuevo capítulo</h2><p class="lead">Doce temporadas cierran el capítulo 0. Lo siguiente está por escribirse.</p><p class="row"><a class="btn" href="#historia">Leer la historia</a></p></div></section>`}`;
   },
   clasificacion() {
