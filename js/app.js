@@ -36,13 +36,16 @@ const won = h => [h.winner ?? []].flat(), titles = id => history.filter(h => won
 const champs = h => won(h).map(id => clan(id).name).join(' y ');
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 // Con cuentas, el nombre, el alias y el clan vienen del servidor; sin configurar, sigue el perfil de prueba
-const acc = account(config.access, { onChange: p => { identify(p); store.refresh(); } });
+const acc = account(config.access, { onChange: p => { identify(p); store.refresh(); if (p) { store.sync(); mates(); } } });
 function identify(p) {
   const c = p && clans.find(x => x.name === p.clan)?.id; store.use(c ? 'heroesclans.cuenta.v1.' + p.id : null); if (!c) return;
   if (!store.get()) store.start(create({ id: p.id, name: p.nombre, clan: c, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, season: season.season }));
   const s = store.get(); if (s.name !== p.nombre || s.alias !== p.alias || s.clan !== c) store.patch({ name: p.nombre, alias: p.alias, clan: c });
 }
-if (acc.on) identify(acc.person());
+// Clasificación interna: con sesión, cada persona ve la de su clan
+let ours = null;
+async function mates() { const id = acc.person()?.id; if (ours?.id !== id) ours = null; if (!acc.person()?.clan || ours && Date.now() - ours.at < 3e5) return; try { const d = await acc.api('/clan'); if (acc.person()?.id === id) { ours = { ...d, id, at: Date.now() }; if (shown === 'heroes') views.heroes.draw(); } } catch {} }
+if (acc.on) { store.remote(async (ops, tz) => (await acc.api('/perfil', { ops, tz })).perfil); identify(acc.person()); }
 const P = profile({ season, battles, clans, table, left, em, obj, acc });
 
 const badge = b => `<span class="state ${/curso|abierta/.test(state(b)) ? 'on' : ''}">${state(b)}</span>`;
@@ -123,11 +126,12 @@ const views = {
     const st = views.heroes.st ??= { clan: P.me()?.clan || table[0].id, battle: -1, demo: false };
     const demo = [['Nova', [12, 80, 25, null]], ['Orión', [8, 120, 20, null]], ['Atlas', [10, null, 30, null]], ['Luna', [null, 90, null, null]]].map(([alias, results]) => ({ alias, results }));
     views.heroes.draw = () => {
-      const rows = rankPeople(st.demo ? demo : S.heroes.filter(h => h.clan === clan(st.clan).name), st.battle, battles.length), n = clan(st.clan).name;
+      const n = clan(st.clan).name, me = ours && ours.id === acc.person()?.id && ours.clan === n, team = me && ours.heroes.map(h => { const at = l => battles.map(b => l[ours.batallas.indexOf(b.id)] ?? null); return { ...h, results: at(h.results), points: at(h.points) }; });
+      const rows = rankPeople(st.demo ? demo : team || S.heroes.filter(h => h.clan === n), st.battle, battles.length);
       $$('#h-clan button').forEach(b => b.setAttribute('aria-pressed', b.value === st.clan)); $$('#h-battle button').forEach(b => b.setAttribute('aria-pressed', +b.value === st.battle)); $('#h-demo').textContent = st.demo ? 'Quitar el ejemplo' : 'Ver un ejemplo ficticio';
-      $('#h-list').innerHTML = rows.length ? `<h2 style="margin-bottom:18px">${st.demo ? 'Ejemplo con nombres inventados' : n}</h2><table><thead><tr><th scope="col">Héroe</th>${st.battle < 0 ? '<th scope="col">Batallas</th><th scope="col">Puntos</th>' : '<th scope="col">Resultado</th>'}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r.place}. ${esc(r.alias)}</th>${st.battle < 0 ? `<td>${r.played}</td>` : ''}<td>${r.score.toLocaleString('es-ES')}</td></tr>`).join('')}</tbody></table>` : `<div class="live"><div class="${st.clan}" style="display:grid;place-items:center;min-height:260px"><span style="--s:150px">${em(st.clan)}</span></div><div><h2>El ranking de ${n} aún no es público</h2><p class="lead">Aparecerá al publicar los resultados individuales validados de la temporada.</p></div></div>`;
+      $('#h-list').innerHTML = rows.length ? `<h2 style="margin-bottom:18px">${st.demo ? 'Ejemplo con nombres inventados' : n}</h2>${me && !st.demo ? '<p class="hint" style="margin-bottom:18px">Solo lo ve tu clan.</p>' : ''}<table><thead><tr><th scope="col">Héroe</th>${st.battle < 0 ? '<th scope="col">Batallas</th><th scope="col">Puntos</th>' : '<th scope="col">Resultado</th>'}</tr></thead><tbody>${rows.map(r => `<tr${r.yo ? ' class="me"' : ''}><th scope="row">${r.place}. ${esc(r.alias)}${r.yo ? ' <small>Tú</small>' : ''}</th>${st.battle < 0 ? `<td>${r.played}</td>` : ''}<td>${r.score.toLocaleString('es-ES')}</td></tr>`).join('')}</tbody></table>` : `<div class="live"><div class="${st.clan}" style="display:grid;place-items:center;min-height:260px"><span style="--s:150px">${em(st.clan)}</span></div><div><h2>${me ? `Tu clan aún no tiene resultados` : `El ranking de ${n} aún no es público`}</h2><p class="lead">${me ? 'Aquí saldrá cada héroe en cuanto se validen sus pruebas y se publiquen los resultados.' : 'Aparecerá al publicar los resultados individuales validados de la temporada.'}</p></div></div>`;
     };
-    setTimeout(() => { views.heroes.draw(); $('#h-clan').onclick = $('#h-battle').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.parentElement.id === 'h-clan') st.clan = b.value; else st.battle = +b.value; views.heroes.draw(); }; $('#h-demo').onclick = () => { st.demo = !st.demo; views.heroes.draw(); }; });
+    if (acc.on) mates(); setTimeout(() => { views.heroes.draw(); $('#h-clan').onclick = $('#h-battle').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.parentElement.id === 'h-clan') st.clan = b.value; else st.battle = +b.value; views.heroes.draw(); }; $('#h-demo').onclick = () => { st.demo = !st.demo; views.heroes.draw(); }; });
     return `<div class="wrap page"><div class="head"><p class="kick">Temporada ${season.season}</p><h1>Los héroes de cada clan</h1><p class="lead">Aquí cada minuto cuenta: se usa tu resultado completo, sin el límite de la batalla.</p></div>
     <div class="chips" id="h-clan" role="group" aria-label="Clan">${clans.map(c => `<button class="c ${c.id}" value="${c.id}">${em(c.id)}${c.name}</button>`).join('')}</div><div class="chips" id="h-battle" role="group" aria-label="Batalla" style="margin-top:12px"><button value="-1">Toda la temporada</button>${battles.map((b, i) => `<button value="${i}">${esc(b.batalla)}</button>`).join('')}</div>
     <div id="h-list" aria-live="polite" style="margin:44px 0 28px"></div><button class="btn soft" id="h-demo"></button><p class="hint" style="max-width:64ch;margin-top:22px">Cálculo provisional: el mejor resultado de cada batalla suma 100 puntos y el resto, en proporción. Los empates comparten puesto.</p></div>`;

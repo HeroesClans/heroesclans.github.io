@@ -1,7 +1,7 @@
 // Acceso: Google dice quién es la cuenta y el código personal, solo la primera vez, qué miembro de Heroes Academy es.
 // La lista de miembros es la base «Héroes» de Notion. Quien se va conserva el acceso GRACE días y nunca pierde su historial.
 import { dayIn } from '../../js/core.js';
-import { notion, post, HEROES } from './notion.js';
+import { notion, post, HEROES } from './notion.js'; import { sync, clan } from './profile.js';
 export const GRACE = 14;
 const DAY = 864e5, SESSION = 60 * DAY, FRESH = 15 * 6e4, WINDOW = 15 * 6e4, MAX_TRIES = 5, MAX_IP = 60;
 export class Denied extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
@@ -11,7 +11,7 @@ const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256',
 export const cleanCode = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const cleanName = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export const lastDay = left => { if (!left) return null; const d = new Date(left + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + GRACE - 1); return d.toISOString().slice(0, 10); };
-const active = p => !p.gone && (!p.left_on || dayIn('Europe/Madrid') <= lastDay(p.left_on));
+export const active = p => !p.gone && (!p.left_on || dayIn('Europe/Madrid') <= lastDay(p.left_on));
 
 // Firma, destinatario, emisor y caducidad del token de Google
 let keys = null, keysAt = 0;
@@ -102,9 +102,11 @@ async function link({ google, nombre, codigo }, env, request) {
 }
 export async function access(path, request, env) {
   if (path === '/yo' && request.method === 'GET') return { persona: show(await whoIs(request, env)) };
+  if (path === '/clan' && request.method === 'GET') return clan(await whoIs(request, env), env);
   if (request.method !== 'POST') throw new Denied(405, 'metodo', 'Método no permitido.');
   if (path === '/salir') { const t = bearer(request); if (t) await env.DB.prepare('DELETE FROM sessions WHERE hash = ?').bind(await hash(t)).run(); return { ok: true }; }
-  let body; try { body = await request.json(); } catch {} if (!body || typeof body !== 'object') throw new Denied(400, 'datos', 'Petición no válida.');
+  let body; try { const t = await request.text(); if (t.length < 1e5) body = JSON.parse(t); } catch {} if (!body || typeof body !== 'object') throw new Denied(400, 'datos', 'Petición no válida.');
+  if (path === '/perfil') return sync(await whoIs(request, env), body, env);
   if (path === '/entrar') return enter(body, env);
   if (path === '/vincular') return link(body, env, request);
   throw new Denied(404, 'ruta', 'No existe.');

@@ -55,7 +55,7 @@ export function rankPeople(people, battle, total) {
   const rows = people.map(p => {
     const played = p.results.filter(r => r !== null && r !== undefined).length;
     const score = battle >= 0 ? p.results[battle] ?? null : Math.round(p.results.reduce((t, r, i) => t + (p.points ? p.points[i] ?? 0 : r && max[i] ? r / max[i] * 100 : 0), 0) * 100) / 100;
-    return { alias: p.alias, played, score };
+    return { alias: p.alias, ...(p.yo && { yo: true }), played, score };
   }).filter(r => battle >= 0 ? r.score !== null : r.played > 0).sort((a, b) => b.score - a.score);
   return rows.map(r => ({ ...r, place: rows.findIndex(o => o.score === r.score) + 1 }));
 }

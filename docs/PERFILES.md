@@ -10,8 +10,10 @@ Comprobado el 27/12/2026. Lo marcado como **propuesta** se puede cambiar.
 | Reglas de XP, niveles, rachas, insignias y fragmentos | `js/habits.js`, con tests |
 | Nombre y clan automáticos en Pruebas, Premios y Clanes | Funciona al entrar |
 | Batalla activa en Pruebas | Sale de las fechas de `data/config.json`; el servidor hace la misma comprobación |
-| Acceso con Google, código personal y 14 días de margen | Programado y con tests (`worker/src/access.js`, `js/account.js`). Apagado hasta tener Cloudflare y Google |
-| Hábitos y progreso en el servidor | Sin hacer. Con cuenta, siguen guardados en cada navegador |
+| Acceso con Google, código personal y 14 días de margen | Programado y con tests (`worker/src/access.js`, `js/account.js`). En el servidor. Apagado en la web |
+| Hábitos y progreso en el servidor | Programado y con tests (`worker/src/profile.js`, `js/store.js`). Apagado en la web |
+| Clasificación interna del clan | Programada y con tests. Con sesión, cada persona ve solo la de su clan |
+| Página de privacidad | Borrador en `privacidad.html`, sin publicar. Falta que Ale la apruebe |
 
 ## Reglas
 
@@ -74,20 +76,16 @@ En Google la app está en modo «Prueba»: solo entran los usuarios de prueba, 1
 4. `npx wrangler secret put NOTION_API_KEY` (la pega Ale) y `npx wrangler deploy`.
 5. En `data/config.json`: `"access": { "url": "https://…workers.dev", "google": "…" }` y, para las pruebas, `proofs.endpoint`.
 
-### Tablas de D1
+### Hábitos y clasificación en el servidor
 
-Las del acceso están en `worker/schema.sql`. Las de hábitos son todavía una propuesta:
+Las tablas están en `worker/schema.sql`. `profiles` guarda un estado por persona, el mismo que entiende `js/habits.js`.
 
-```sql
-CREATE TABLE habits (id TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people(id), name TEXT NOT NULL, kind TEXT NOT NULL, created TEXT NOT NULL, archived TEXT);
-CREATE TABLE plans (habit TEXT NOT NULL REFERENCES habits(id), from_day TEXT NOT NULL, days TEXT NOT NULL, PRIMARY KEY (habit, from_day));
-CREATE TABLE marks (person TEXT NOT NULL, day TEXT NOT NULL, habit TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (person, day, habit));
-CREATE TABLE battle_results (person TEXT NOT NULL, season INTEGER NOT NULL, battle TEXT NOT NULL, clan TEXT NOT NULL, raw REAL NOT NULL, valid INTEGER NOT NULL, capped REAL, notion_page TEXT NOT NULL, PRIMARY KEY (person, season, battle));
-CREATE TABLE shown_badges (person TEXT NOT NULL, badge TEXT NOT NULL, PRIMARY KEY (person, badge));
-CREATE TABLE audit (id INTEGER PRIMARY KEY, person TEXT, action TEXT NOT NULL, detail TEXT, at TEXT NOT NULL);
-```
-
-`marks` guarda una fila por hábito, no una lista por día. Así dos dispositivos pueden marcar a la vez sin pisarse.
+- `POST /perfil` recibe operaciones («marcar este hábito este día»), las aplica sobre lo último guardado y devuelve el resultado. Un número de versión evita que dos dispositivos se pisen: si otro ha guardado antes, se repite sobre lo nuevo.
+- La web enseña el cambio al momento y lo deja en una cola hasta que llega. Sin conexión se acepta lo de los últimos siete días.
+- El servidor nunca acepta de la web el nombre, el alias, el clan ni las batallas. Las batallas salen de los «Registros» con «Prueba válida», como mucho cada 15 minutos.
+- `GET /clan` da la clasificación del propio clan, solo de batallas con los resultados ya publicados. Se calcula como mucho cada 15 minutos.
+- El perfil de prueba guardado antes en un navegador no pasa a la cuenta.
+- Al cerrar sesión se borra la copia del navegador, salvo lo que aún no ha llegado.
 
 ### Fuente de cada dato
 
@@ -107,8 +105,8 @@ CREATE TABLE audit (id INTEGER PRIMARY KEY, person TEXT, action TEXT NOT NULL, d
 
 1. La prueba se envía una vez y crea la fila en la base de su batalla con el identificador de la persona.
 2. Se valida en Notion. Las bases actuales no tienen un campo común de validación: hay que añadirlo.
-3. Un aviso de Notion o una tarea cada 15 minutos lleva la validación a `battle_results`.
-4. Corregir una fila solo recalcula a esa persona y el marcador de esa batalla.
+3. La validación llega al perfil de cada persona cuando entra, como mucho 15 minutos después.
+4. Quitar «Prueba válida» también quita la batalla y su XP.
 5. Si Notion responde 429 o 529, se espera lo que diga `Retry-After` y se reintenta.
 
 ### Seguridad
@@ -141,4 +139,4 @@ Fuentes: [Workers](https://developers.cloudflare.com/workers/platform/pricing/),
 
 ## Pruebas
 
-Los tests cubren doble marca, dos dispositivos, cambio de día y de hora, descansos, correcciones, cambio de clan, cambio de temporada y tope diario. El aislamiento entre cuentas no se puede probar hasta que exista el servidor.
+Los tests cubren doble marca, dos dispositivos, cambio de día y de hora, descansos, correcciones, cambio de clan, cambio de temporada y tope diario. También cubren el aislamiento entre personas y clanes, los datos falsos, las caídas de Notion y la cola sin conexión. Falta probar una cuenta real de Google.

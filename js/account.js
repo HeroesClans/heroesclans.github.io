@@ -13,6 +13,8 @@ export function account(cfg, { onChange, fetcher = (...a) => fetch(...a), storag
   }
   // Solo se cierra la sesión si el servidor lo dice; sin conexión se sigue dentro
   async function check() { const token = saved?.token; if (!token) return; try { const d = await call('/yo'); if (saved?.token === token) save({ token, persona: d.persona }); } catch (e) { if (saved?.token === token && ['sesion', 'fuera', 'codigo'].includes(e.code)) { note = e.message; save(null); } } }
+  // Peticiones con la sesión. Si el servidor dice que ya no vale, se comprueba y se cierra
+  async function api(path, body) { try { return await call(path, body); } catch (e) { if (['sesion', 'fuera', 'codigo'].includes(e.code)) check(); throw e; } }
   async function google(credential) {
     if (busy) return; busy = true; note = ''; paint();
     try { const d = await call('/entrar', { google: credential }); pending = null; busy = false; save(d); }
@@ -40,5 +42,5 @@ export function account(cfg, { onChange, fetcher = (...a) => fetch(...a), storag
     if (pending && !busy) (note ? box.querySelector('#a-code') : box.querySelector('#a-name')).focus({ preventScroll: true });
   }
   const mount = el => { if (el === box) return; box = el; el.onsubmit = e => { e.preventDefault(); if (pending) link(el.querySelector('#a-name').value.trim(), el.querySelector('#a-code').value.trim()); }; paint(); };
-  return { on, person, auth, check, google, link, leave, mount, state: () => ({ pending: !!pending, note, busy }) };
+  return { on, person, auth, api, check, google, link, leave, mount, state: () => ({ pending: !!pending, note, busy }) };
 }

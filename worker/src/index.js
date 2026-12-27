@@ -3,13 +3,12 @@
 // La batalla no la elige quien envía: es la que esté abierta hoy según data/config.json de la web.
 // Las reglas de validación son las mismas que usa la web.
 import { validateProof, parseResult, openBattle } from '../../js/core.js';
-import { notion, post } from './notion.js'; import { access, whoIs, Denied } from './access.js';
+import { notion, post } from './notion.js'; import { access, whoIs, Denied } from './access.js'; import { REGISTROS } from './profile.js';
 const BATTLES = {
   'c1t1-b1': '43fa8b71-bcb6-8152-8fc6-000b0029649d', 'c1t1-b2': '43fa8b71-bcb6-8121-8343-000b0c8d3cd9',
   'c1t1-b3': '43fa8b71-bcb6-8189-a808-000b3ddca0a2', 'c1t1-b4': '43fa8b71-bcb6-81bc-afcd-000bbb826217'
 };
 // Al guardar una prueba se apunta también en Registros, sin validar: la marca «Prueba válida» la pone una persona.
-const REGISTROS = '443a8b71-bcb6-81a2-9f27-000bac9d1196';
 const PAGES = {
   'c1t1-b1': '443a8b71-bcb6-8142-b73b-db30ad6f7618', 'c1t1-b2': '443a8b71-bcb6-81dd-a25e-d4713d0c7f27',
   'c1t1-b3': '443a8b71-bcb6-81a6-ac16-dd862c133709', 'c1t1-b4': '443a8b71-bcb6-81e0-b2ce-eb694f9e3e28'
