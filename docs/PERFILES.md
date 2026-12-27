@@ -47,6 +47,18 @@ Web (GitHub Pages) → Worker de Cloudflare → D1: cuentas, hábitos, registros
 
 El navegador puede bloquear cookies entre `github.io` y `workers.dev`. Con un dominio propio para ambos se evita.
 
+### Quién puede entrar
+
+1. La lista de miembros está en Notion, en «Héroes», con un código personal por persona.
+2. La primera vez se entra con Google y se escriben el nombre de Skool y el código. No hay aprobación a mano.
+3. El Worker une esa cuenta de Google con esa persona. Un código ya usado no sirve para otra cuenta. Tras varios fallos seguidos, se bloquea un rato.
+4. Después se entra directamente con Google.
+5. Si alguien se va de Heroes Academy, se apunta la fecha en «Salió el». **Conserva el acceso 14 días.** Si vuelve antes, se borra la fecha y todo sigue igual. Pasado el plazo, el Worker rechaza la sesión, pero no borra su historial.
+
+La fecha de salida se apunta a mano. Automatizarlo queda para más adelante.
+
+La conexión de Notion solo lee e inserta, así que la unión entre cuenta y persona se guarda en D1.
+
 ### Tablas de D1
 
 ```sql
@@ -105,7 +117,7 @@ Fuentes: [Workers](https://developers.cloudflare.com/workers/platform/pricing/),
 
 ## Falta decidir
 
-1. Acceso con Google u otra opción.
+1. Cómo se reparten los códigos y cómo se detecta quién sale de Skool.
 2. Dirección del formulario que asigna el clan y base donde caen sus respuestas.
 3. Quién valida las pruebas y cuánto se guardan las capturas.
 4. Fórmula del ranking individual, desempates, fragmentos por puesto y canje.
