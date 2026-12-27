@@ -36,7 +36,11 @@ const won = h => [h.winner ?? []].flat(), titles = id => history.filter(h => won
 const champs = h => won(h).map(id => clan(id).name).join(' y ');
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 // Con cuentas, el nombre, el alias y el clan vienen del servidor; sin configurar, sigue el perfil de prueba
-const acc = account(config.access, { onChange: p => { identify(p); store.refresh(); if (p) { store.sync(); mates(); } } });
+// Entrada de prueba: ?prueba=entrada la enciende solo en este navegador y ?prueba=fin la apaga
+const trial = new URLSearchParams(location.search).get('prueba');
+try { if (trial === 'entrada') localStorage.setItem('heroesclans.prueba', '1'); if (trial === 'fin') localStorage.removeItem('heroesclans.prueba'); } catch {}
+const testing = (() => { try { return localStorage.getItem('heroesclans.prueba') === '1'; } catch { return false; } })();
+const acc = account(config.access ?? (testing ? config.accessTest : null), { onChange: p => { identify(p); store.refresh(); if (p) { store.sync(); mates(); } } });
 function identify(p) {
   const c = p && clans.find(x => x.name === p.clan)?.id; store.use(c ? 'heroesclans.cuenta.v1.' + p.id : null); if (!c) return;
   if (!store.get()) store.start(create({ id: p.id, name: p.nombre, clan: c, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, season: season.season }));

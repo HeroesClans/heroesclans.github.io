@@ -37,5 +37,6 @@
       }
     ]
   },
-  "clanForm": null
+  "clanForm": null,
+  "accessTest": { "url": "https://heroesclans.heroesclans.workers.dev", "google": "1005835648168-ugk1hcf6sp5sn49qnq38q0u9877915hv.apps.googleusercontent.com" }
 }
