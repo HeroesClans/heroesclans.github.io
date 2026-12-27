@@ -1,4 +1,4 @@
-name = "heroesclans-pruebas"
+name = "heroesclans"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
@@ -13,4 +13,4 @@ GOOGLE_CLIENT_ID = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "heroesclans"
-database_id = "PENDIENTE"
+database_id = "575bc902-b1fc-484e-8a6c-46fa5ac32f63"

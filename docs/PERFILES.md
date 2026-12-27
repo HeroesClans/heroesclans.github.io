@@ -64,6 +64,8 @@ La conexión de Notion solo lee e inserta, así que la unión entre cuenta y per
 
 ### Encenderlo
 
+Hechos el 27/12/2026: los pasos 1 y 2 (base de datos en la UE) y una primera subida del servidor a `https://heroesclans.heroesclans.workers.dev`, cerrado porque aún no tiene ni Google ni la clave de Notion.
+
 1. `npx wrangler d1 create heroesclans` y poner el identificador en `worker/wrangler.toml`.
 2. `npx wrangler d1 execute heroesclans --remote --file schema.sql`.
 3. Poner `GOOGLE_CLIENT_ID` en `worker/wrangler.toml`. En Google, el origen autorizado es `https://heroesclans.github.io`.
