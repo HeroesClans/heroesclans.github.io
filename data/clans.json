@@ -3,7 +3,6 @@
     "id": "sirius",
     "name": "Sirius",
     "leader": "Manuel",
-    "url": null,
     "members": null,
     "led": [
       11,
@@ -14,7 +13,6 @@
     "id": "antares",
     "name": "Antares",
     "leader": "Amine",
-    "url": null,
     "members": null,
     "led": [
       12
@@ -24,7 +22,6 @@
     "id": "arturo",
     "name": "Arturo",
     "leader": "Ismael",
-    "url": null,
     "members": null,
     "led": [
       12
@@ -34,7 +31,6 @@
     "id": "vega",
     "name": "Vega",
     "leader": "Iker",
-    "url": null,
     "members": null,
     "led": [
       12
