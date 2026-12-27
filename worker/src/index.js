@@ -7,6 +7,12 @@ const BATTLES = {
   'c1t1-b1': '43fa8b71-bcb6-8152-8fc6-000b0029649d', 'c1t1-b2': '43fa8b71-bcb6-8121-8343-000b0c8d3cd9',
   'c1t1-b3': '43fa8b71-bcb6-8189-a808-000b3ddca0a2', 'c1t1-b4': '43fa8b71-bcb6-81bc-afcd-000bbb826217'
 };
+// Al guardar una prueba se apunta también en Registros, sin validar: la marca «Prueba válida» la pone una persona.
+const HEROES = '443a8b71-bcb6-8124-b94d-000b9fa45cc7', REGISTROS = '443a8b71-bcb6-81a2-9f27-000bac9d1196';
+const PAGES = {
+  'c1t1-b1': '443a8b71-bcb6-8142-b73b-db30ad6f7618', 'c1t1-b2': '443a8b71-bcb6-81dd-a25e-d4713d0c7f27',
+  'c1t1-b3': '443a8b71-bcb6-81a6-ac16-dd862c133709', 'c1t1-b4': '443a8b71-bcb6-81e0-b2ce-eb694f9e3e28'
+};
 const text = (v, max) => String(v ?? '').trim().slice(0, max);
 const rich = v => ({ rich_text: v ? [{ text: { content: v } }] : [] });
 
@@ -15,6 +21,12 @@ async function notion(path, env, init = {}) {
   if (!r.ok) throw Error('Notion ' + r.status + ' en ' + path); return r.json();
 }
 const post = (path, env, body) => notion(path, env, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+async function register(v, env) {
+  const name = text(v.nombre, 80), title = c => ({ title: [{ text: { content: c } }] });
+  const found = await post(`/data_sources/${HEROES}/query`, env, { page_size: 1, filter: { property: 'Nombre Skool', title: { equals: name } } });
+  const hero = found.results?.[0] ?? await post('/pages', env, { parent: { type: 'data_source_id', data_source_id: HEROES }, properties: { 'Nombre Skool': title(name), Clan: { select: { name: v.clan } } } });
+  await post('/pages', env, { parent: { type: 'data_source_id', data_source_id: REGISTROS }, properties: { Registro: title(`${v.batalla} · ${name}`), 'Héroe': { relation: [{ id: hero.id }] }, Batalla: { relation: [{ id: PAGES[v.batalla] }] }, Resultado: { number: parseResult(v.resultado) } } });
+}
 async function upload(file, env, i) {
   const name = `captura-${i + 1}.${file.type.split('/')[1]}`, { id } = await post('/file_uploads', env, { mode: 'single_part', filename: name, content_type: file.type });
   const body = new FormData(); body.append('file', file, name); await notion(`/file_uploads/${id}/send`, env, { body });
@@ -41,6 +53,8 @@ export default {
         'Nombre Skool': { title: [{ text: { content: text(v.nombre, 80) } }] }, Clan: { select: { name: v.clan } }, 'Resultado del reto': { number: parseResult(v.resultado) },
         'Diversión en esta batalla (1–10)': { number: +v.diversion }, 'Experiencia en HeroesClans (1–10)': { number: +v.experiencia },
         'Agradece a alguien de la comunidad 🙂': rich(text(v.agradece, 1000)), '¿Qué mejorarías de HeroesClans?': rich(text(v.mejoras, 1000)), 'Pruebas de la batalla': { files: shots } } });
+      // La prueba ya está guardada: si falla el registro no se pide otro envío, que la duplicaría.
+      try { await register(v, env); } catch (e) { console.error('Registro: ' + e.message); }
       return json({ ok: true }, 201);
     } catch (e) { console.error(e.message); return json({ error: 'No se pudo guardar.' }, 502); }
   }

@@ -49,12 +49,12 @@ export function headline(rows, left) {
   return top[0].name + (left ? ' lidera por ' : ' gana por ') + gap + (gap === 1 ? ' punto' : ' puntos');
 }
 
-// Fórmula provisional de la V7: el mejor resultado de cada batalla suma 100.
+// Fórmula provisional de la V7: el mejor resultado de cada batalla suma 100. Los puntos que llegan de Notion ya vienen calculados.
 export function rankPeople(people, battle, total) {
   const max = Array.from({ length: total }, (_, i) => Math.max(0, ...people.map(p => p.results[i] ?? 0)));
   const rows = people.map(p => {
     const played = p.results.filter(r => r !== null && r !== undefined).length;
-    const score = battle >= 0 ? p.results[battle] ?? null : Math.round(p.results.reduce((t, r, i) => t + (r && max[i] ? r / max[i] * 100 : 0), 0) * 100) / 100;
+    const score = battle >= 0 ? p.results[battle] ?? null : Math.round(p.results.reduce((t, r, i) => t + (p.points ? p.points[i] ?? 0 : r && max[i] ? r / max[i] * 100 : 0), 0) * 100) / 100;
     return { alias: p.alias, played, score };
   }).filter(r => battle >= 0 ? r.score !== null : r.played > 0).sort((a, b) => b.score - a.score);
   return rows.map(r => ({ ...r, place: rows.findIndex(o => o.score === r.score) + 1 }));

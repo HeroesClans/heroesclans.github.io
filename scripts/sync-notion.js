@@ -4,7 +4,8 @@ import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL }
 const DATA = path.join(import.meta.dirname, '..', 'data');
 export const SOURCES = {
   temporadas: '443a8b71-bcb6-81ea-9786-000ba774f9b5', batallas: '443a8b71-bcb6-8177-b756-000b7a6eaaf0', resultados: '443a8b71-bcb6-8124-a875-000bba9d4bd5',
-  clanes: '443a8b71-bcb6-810e-b32d-000b77b528e6', calendario: '443a8b71-bcb6-81cd-8faa-000b625c5c9c'
+  clanes: '443a8b71-bcb6-810e-b32d-000b77b528e6', calendario: '443a8b71-bcb6-81cd-8faa-000b625c5c9c',
+  heroes: '443a8b71-bcb6-8124-b94d-000b9fa45cc7', registros: '443a8b71-bcb6-81a2-9f27-000bac9d1196'
 };
 const TEMAS = ['gratitud', 'deep-work', 'meditacion', 'pasos', 'lectura', 'journaling', 'agradecimientos'];
 
@@ -65,13 +66,25 @@ export function build(src, old) {
   const calendar = src.calendario.filter(e => e.Publicar && (e.Evento && e.Fechas || void warn.push(`Calendario: «${e.Evento || 'sin nombre'}» no sale porque le falta el nombre o la fecha.`)))
     .map(e => { const b = pub.find(b => e.Batalla?.includes(b.key)); return { title: e.Evento, start: e.Fechas.start, ...full({ end: e.Fechas.end, battle: b && id(T, b) }) }; }).sort((a, b) => a.start.localeCompare(b.start));
 
+  // Clasificación interna: solo quien tiene «Mostrar en web», con su alias, y solo batallas con los resultados publicados.
+  // Los avisos no llevan nombres, porque en un repositorio público los puede leer cualquiera.
+  const shows = pub.filter(b => b['Publicar resultados']), valid = (src.registros ?? []).filter(r => r['Prueba válida'] && r.Resultado > 0 && r['Héroe']?.length === 1 && r.Batalla?.length === 1);
+  const best = b => Math.max(...valid.filter(r => r.Batalla[0] === b.key).map(r => r.Resultado)); let twice = 0, nameless = 0;
+  const heroes = (src.heroes ?? []).filter(h => h['Mostrar en web']).flatMap(h => {
+    if (!h.Alias || !clans.includes(h.Clan)) { nameless++; return []; }
+    const results = pub.map(b => { const mine = valid.filter(r => r['Héroe'][0] === h.key && r.Batalla[0] === b.key); if (mine.length > 1) twice++; return shows.includes(b) && mine.length === 1 ? mine[0].Resultado : null; });
+    return results.some(x => x !== null) ? [{ alias: h.Alias, clan: h.Clan, results, points: results.map((x, i) => x === null ? null : Math.round(x / best(pub[i]) * 10000) / 100) }] : [];
+  }).sort((a, b) => a.alias.localeCompare(b.alias, 'es'));
+  if (nameless) warn.push(`Héroes: ${nameless} con «Mostrar en web» no salen porque les falta el alias o el clan.`);
+  if (twice) warn.push(`Registros: hay ${twice} casos con dos pruebas válidas de la misma persona y batalla. No cuentan hasta que quede una.`);
+
   // En Pruebas, una batalla sin publicar solo enseña su número.
   const config = structuredClone(old.config), O = open[0], form = (O || T)['Formulario de clan'];
   if (form && !/^https:\/\//.test(form)) warn.push('El formulario de clan tiene que empezar por https:// y no se enlaza.');
   config.clanForm = /^https:\/\//.test(form || '') ? form : null;
   if (O) Object.assign(config.proofs, { season: O['Nombre en Pruebas'] || `Temporada ${O['Número']}`, battles: check(O, season(O)).map(b => { const ok = b['Publicar batalla']; return { id: id(O, b), name: ok ? b.Batalla : 'Batalla ' + b['Número'], fondo: ok ? b.Tema : null, ...(ok ? when(b) : { inicio: null, fin: null, entrega: null }) }; }) });
   else config.proofs.battles = [];
-  return { data: { season: { season: T['Número'], name: T.Temporada, chapter: T['Capítulo'] ?? 0, provisional: !!T['Clasificación provisional'], clans, points, rounds }, battles, clans: people, calendar, config }, warn };
+  return { data: { season: { season: T['Número'], name: T.Temporada, chapter: T['Capítulo'] ?? 0, provisional: !!T['Clasificación provisional'], clans, points, rounds }, battles, clans: people, calendar, heroes, config }, warn };
 }
 
 async function rows(id, token) {
@@ -90,7 +103,7 @@ async function main() {
   const env = path.join(DATA, '..', '.env'); if (fs.existsSync(env)) process.loadEnvFile(env);
   const token = process.env.NOTION_API_KEY; if (!token) throw Error('Falta NOTION_API_KEY en el entorno o en .env.');
   const names = Object.keys(SOURCES), got = await Promise.all(names.map(n => rows(SOURCES[n], token)));
-  const read = n => JSON.parse(fs.readFileSync(path.join(DATA, n + '.json'))), old = Object.fromEntries(['season', 'battles', 'clans', 'calendar', 'config'].map(n => [n, read(n)]));
+  const read = n => JSON.parse(fs.readFileSync(path.join(DATA, n + '.json'))), old = Object.fromEntries(['season', 'battles', 'clans', 'calendar', 'heroes', 'config'].map(n => [n, read(n)]));
   const { data, warn } = build(Object.fromEntries(names.map((n, i) => [n, got[i]])), old), changed = Object.keys(data).filter(n => JSON.stringify(data[n]) !== JSON.stringify(old[n]));
   for (const w of warn) console.log((process.env.GITHUB_ACTIONS ? '::warning::' : 'Aviso: ') + w);
   if (!process.argv.includes('--ver')) for (const n of changed) fs.writeFileSync(path.join(DATA, n + '.json'), JSON.stringify(data[n], null, 2) + '\n');

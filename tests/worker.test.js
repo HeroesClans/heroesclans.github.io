@@ -6,8 +6,13 @@ let open = 'c1t1-b1';
 function fake(ok = true) { const calls = [], real = globalThis.fetch; globalThis.fetch = async (u, i) => { if (u === env.CONFIG_URL) return new Response(JSON.stringify({ proofs: { battles: [{ id: 'c1t1-b1' }, { id: 'c1t1-b2' }].map(b => ({ ...b, inicio: b.id === open ? '2020-01-01' : null, fin: '2999-01-01' })) } })); calls.push([u.replace('https://api.notion.com/v1', ''), i]); return new Response(JSON.stringify({ id: 'f' + calls.length }), { status: ok ? 200 : 500 }); }; return { calls, end: () => { globalThis.fetch = real; } }; }
 
 test('Pruebas V2: sube las capturas y crea la fila en la base de la batalla', async () => {
-  const n = fake(); const r = await send(); n.end(); assert.equal(r.status, 201); assert.equal(n.calls.length, 5);
+  const n = fake(); const r = await send(); n.end(); assert.equal(r.status, 201); assert.equal(n.calls.length, 8);
   const page = JSON.parse(n.calls.find(c => c[0] === '/pages')[1].body); assert.equal(page.parent.data_source_id, '43fa8b71-bcb6-8152-8fc6-000b0029649d'); assert.equal(page.properties['Resultado del reto'].number, 15000); assert.equal(page.properties['Pruebas de la batalla'].files.length, 2);
+  const reg = JSON.parse(n.calls.at(-1)[1].body); assert.equal(reg.parent.data_source_id, '443a8b71-bcb6-81a2-9f27-000bac9d1196'); assert.equal(reg.properties.Resultado.number, 15000); assert.ok(!('Prueba válida' in reg.properties)); assert.equal(reg.properties['Héroe'].relation[0].id, 'f7');
+});
+test('Pruebas V2: si solo falla el registro, la prueba se da por enviada', async () => {
+  const n = fake(), mock = globalThis.fetch, log = console.error; console.error = () => {}; globalThis.fetch = (u, i) => /query$/.test(u) ? Promise.resolve(new Response('{}', { status: 500 })) : mock(u, i);
+  const r = await send(); console.error = log; n.end(); assert.equal(r.status, 201);
 });
 test('Pruebas V2: rechaza lo que no toca sin llamar a Notion', async () => {
   const n = fake(); const codes = [await send({}, 0), await send({ clan: 'Orion' }), await send({}, 1, 'https://otra.test'), await send({ web: 'spam' })].map(r => r.status); n.end();
