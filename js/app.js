@@ -93,6 +93,9 @@ const film = (kind, b) => player(`${kind}-${b.id}`, `${kind === 'anuncio' ? 'Anu
 const facts = b => `<dl class="facts">${[['Fechas', dateRange(b.inicio, b.fin)], ['Entrega', b.entrega && 'Hasta el ' + dateRange(b.entrega)], ['Se mide', b.metrica], ['Cuenta', b.limite && 'Hasta ' + b.limite], ['Prueba', b.prueba]].filter(f => f[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 const tile = b => { const w = roundTable(season, round(b.id)).filter(r => r.place === 1); return `<a class="tile" href="#batalla-${b.id}">${obj(b.fondo, matchMedia('(hover:hover) and (min-width:1000px)').matches)}<h3>${esc(b.batalla)}</h3><p>${dateRange(b.inicio, b.fin)}</p>${w.length ? `<p class="win">${em(w[0].id)}Gana ${w.map(r => r.name).join(' y ')}</p>` : badge(b)}</a>`; };
 
+// Una batalla que aún no tiene página: se enseña sin enlace, con lo que ya se sabe
+const soon = b => `<div class="tile">${obj(b.fondo || 'fragmentos')}<h3>${esc(b.name)}</h3><p>${b.inicio ? dateRange(b.inicio, b.fin) : 'Por anunciar'}</p></div>`;
+
 const views = {
   inicio() {
     // De más a menos urgente: la batalla si está viva, cómo se juega, la clasificación y el último vídeo
@@ -108,8 +111,9 @@ const views = {
     <div class="band"><div class="head"><h2>Batalla a batalla</h2></div><div class="scroll"><table><thead><tr><th scope="col">Clan</th>${battles.map(b => `<th scope="col"><a href="#batalla-${b.id}" aria-label="${esc(b.batalla)}"><span class="b-long">${esc(b.batalla)}</span><span class="b-short">B${b.orden}</span></a></th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${table.map(r => `<tr><th scope="row"><span class="team">${em(r.id)}${r.name}</span></th>${battles.map(b => `<td>${round(b.id)?.scores?.[season.clans.indexOf(r.name)] ?? '–'}</td>`).join('')}<td>${r.points}</td></tr>`).join('')}</tbody></table></div></div></div>`;
   },
   batallas() {
-    return `<div class="wrap page"><div class="head"><p class="kick">Temporada ${season.season} · ${esc(season.name)}</p><h1>Cuatro batallas, cuatro hábitos</h1></div><div class="tiles">${battles.map(tile).join('')}</div>
-    <div class="band"><div class="head"><h2>Próxima temporada</h2><p class="lead">El capítulo 1 tendrá otras cuatro batallas. Los hábitos y las fechas se anunciarán aquí.</p></div><p class="row"><a class="btn soft" href="#calendario">Ver el calendario</a></p></div></div>`;
+    // Siempre la temporada que recibe pruebas. Las anteriores se quedan en Historia y en la clasificación
+    const list = config.proofs.battles.length ? config.proofs.battles : battles, dated = list.some(b => b.inicio);
+    return `<div class="wrap page"><div class="head"><p class="kick">${esc(config.proofs.season)}</p><h1>Cuatro batallas, cuatro hábitos</h1>${dated ? '' : '<p class="lead">Los hábitos y las fechas se anunciarán aquí.</p>'}</div><div class="tiles">${list.map(b => { const full = battles.find(x => x.id === b.id); return full ? tile(full) : soon(b); }).join('')}</div></div>`;
   },
   batalla(id) {
     const i = battles.findIndex(b => b.id === id), b = battles[i]; if (!b) { location.replace('#batallas'); return ''; }
@@ -255,7 +259,7 @@ function show() {
     if (key !== shown) {
       const el = $(`[data-view=${id}]`); if (id !== 'inicio' && id !== 'pruebas') el.innerHTML = views[id](h.slice(8));
       $$('.view').forEach(v => { v.hidden = v !== el; });
-      $$('#nav a').forEach(a => a.dataset.to === (battle ? 'batallas' : id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+      $$('#nav a').forEach(a => a.dataset.to === (battle ? config.proofs.battles.some(b => b.id === h.slice(8)) ? 'batallas' : 'clasificacion' : id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
       askJoin(); if (id === 'clanes' && acc.on) mates();
       objects(el); players(el); document.title = id === 'inicio' ? 'HeroesClans' : (battle ? battles.find(b => b.id === h.slice(8))?.batalla || 'Batallas' : id === 'perfil' ? 'Mi perfil' : VIEWS.find(v => v[0] === id)[1]) + ' · HeroesClans';
       if (shown) $('#contenido').focus({ preventScroll: true }); shown = key;
