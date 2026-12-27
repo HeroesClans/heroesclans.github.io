@@ -55,7 +55,7 @@ export function rankPeople(people, battle, total) {
   const rows = people.map(p => {
     const played = p.results.filter(r => r !== null && r !== undefined).length;
     const score = battle >= 0 ? p.results[battle] ?? null : Math.round(p.results.reduce((t, r, i) => t + (p.points ? p.points[i] ?? 0 : r && max[i] ? r / max[i] * 100 : 0), 0) * 100) / 100;
-    return { alias: p.alias, ...(p.yo && { yo: true }), played, score };
+    return { alias: p.alias, ...(p.yo && { yo: true }), ...(p.lider && { lider: true }), played, score };
   }).filter(r => battle >= 0 ? r.score !== null : r.played > 0).sort((a, b) => b.score - a.score);
   return rows.map(r => ({ ...r, place: rows.findIndex(o => o.score === r.score) + 1 }));
 }
@@ -91,3 +91,5 @@ export function after(season, id) {
   const i = season.rounds.findIndex(r => r.id === id), cut = n => standings({ ...season, rounds: season.rounds.slice(0, n) });
   const old = cut(i); return cut(i + 1).map(r => ({ ...r, before: old.find(o => o.id === r.id).points }));
 }
+// «Líder en las temporadas 10, 11 y 12»
+export const ledFor = l => (l.length === 1 ? 'Líder en la temporada ' : 'Líder en las temporadas ') + new Intl.ListFormat('es').format(l.map(String));

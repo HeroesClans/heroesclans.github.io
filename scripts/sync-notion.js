@@ -17,6 +17,7 @@ export function plain(p) {
   if (p.type === 'date') return p.date ? { start: p.date.start.slice(0, 10), end: p.date.end?.slice(0, 10) ?? null } : null;
   if (p.type === 'relation') return p.relation.map(r => r.id);
   if (p.type === 'checkbox') return p.checkbox;
+  if (p.type === 'multi_select') return p.multi_select.map(o => o.name);
   return p[p.type] ?? null;
 }
 export const simplify = page => ({ key: page.id, ...Object.fromEntries(Object.entries(page.properties).map(([k, p]) => [k, plain(p)])) });
@@ -61,7 +62,10 @@ export function build(src, old) {
   const people = old.clans.map(c => {
     const rows = src.clanes.filter(x => x.Clan === c.name); if (rows.length !== 1) throw Error(`En Clanes tiene que haber una fila de ${c.name}. Ahora hay ${rows.length}.`);
     const url = rows[0].WhatsApp, ok = /^https:\/\/chat\.whatsapp\.com\/[\w-]+\/?(\?.*)?$/.test(url || ''); if (url && !ok) warn.push(`${c.name}: la invitación no es de WhatsApp y no se publica.`);
-    return { ...c, leader: rows[0]['Líder']?.split(/\s+/)[0] ?? null, /* en la web, solo el nombre de pila */ url: ok ? url : null, members: rows[0].Miembros };
+    // Las temporadas de quien lidera salen de su ficha en «Héroes»
+    const heads = (src.heroes ?? []).filter(h => h['Líder de clan'] && h.Clan === c.name); if (heads.length > 1) warn.push(`${c.name}: hay ${heads.length} personas marcadas como líder y no salen sus temporadas.`);
+    const led = heads.length === 1 ? (heads[0]['Temporadas de líder'] ?? []).map(t => +/\d+/.exec(t)?.[0]).filter(Boolean).sort((a, b) => a - b) : [], { led: _, ...rest } = c;
+    return { ...rest, ...(led.length && { led }), leader: rows[0]['Líder']?.split(/\s+/)[0] ?? null, /* en la web, solo el nombre de pila */ url: ok ? url : null, members: rows[0].Miembros };
   });
   const calendar = src.calendario.filter(e => e.Publicar && (e.Evento && e.Fechas || void warn.push(`Calendario: «${e.Evento || 'sin nombre'}» no sale porque le falta el nombre o la fecha.`)))
     .map(e => { const b = pub.find(b => e.Batalla?.includes(b.key)); return { title: e.Evento, start: e.Fechas.start, ...full({ end: e.Fechas.end, battle: b && id(T, b) }) }; }).sort((a, b) => a.start.localeCompare(b.start));

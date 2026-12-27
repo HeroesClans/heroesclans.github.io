@@ -50,22 +50,26 @@ export async function sync(person, { ops, tz }, env) {
   throw Error('Perfil ocupado');
 }
 
-// Clasificación interna: cada persona ve solo la de su clan, y quien administra las cuatro, y solo batallas con los resultados ya publicados
+// Clasificación interna: cada persona ve solo la de su clan, y quien administra las cuatro, y solo batallas con los resultados ya publicados.
+// Quien lidera ve además quién de su clan ha entregado cada batalla, sin cifras hasta que se publican.
 async function ranking(env) {
-  const S = await season(env), shown = S.battles.map(b => b.published ? b.page : null);
-  const [people, all] = await Promise.all([rows(HEROES, env), shown.some(Boolean) ? rows(REGISTROS, env, { and: [valid, { or: shown.filter(Boolean).map(contains => ({ property: 'Batalla', relation: { contains } })) }] }, 20) : []]);
+  const S = await season(env), every = S.battles.map(b => b.page), shown = S.battles.map(b => b.published ? b.page : null);
+  const [people, all] = await Promise.all([rows(HEROES, env), every.some(Boolean) ? rows(REGISTROS, env, { and: [valid, { or: every.filter(Boolean).map(contains => ({ property: 'Batalla', relation: { contains } })) }] }, 20) : []]);
   const R = all.map(r => ({ who: rel(r.properties['Héroe']), battle: rel(r.properties.Batalla), n: r.properties.Resultado?.number })).filter(r => r.who.length === 1 && r.battle.length === 1 && r.n > 0);
   const best = shown.map(b => Math.max(...R.filter(r => r.battle[0] === b).map(r => r.n)));
-  const list = people.map(member).filter(m => m.clan && m.name && active(m)).map(m => {
+  const members = people.map(member).filter(m => m.clan && m.name && active(m)), tag = m => ({ page: m.page, clan: m.clan, alias: m.alias || m.name, ...(m.leader && { lider: true }) });
+  const team = members.map(m => ({ ...tag(m), hecho: every.map(b => !!b && R.some(r => r.who[0] === m.page && r.battle[0] === b)) }));
+  const list = members.map(m => {
     // con dos pruebas válidas de la misma batalla no cuenta ninguna, igual que en la web pública
     const results = shown.map(b => { const mine = R.filter(r => r.who[0] === m.page && r.battle[0] === b); return b && mine.length === 1 ? mine[0].n : null; });
-    return { page: m.page, clan: m.clan, alias: m.alias || m.name, results, points: results.map((x, i) => x === null ? null : Math.round(x / best[i] * 10000) / 100) };
+    return { ...tag(m), results, points: results.map((x, i) => x === null ? null : Math.round(x / best[i] * 10000) / 100) };
   }).filter(m => m.results.some(x => x !== null));
-  return { batallas: S.battles.map(b => b.id), list };
+  return { batallas: S.battles.map(b => b.id), list, team };
 }
 export async function clan(person, env) {
   if (!seat(person)) throw new Denied(409, 'clan', 'Todavía no tienes clan.');
-  const now = Date.now(), kept = await env.DB.prepare('SELECT json, at FROM cache WHERE key = ?').bind('clanes').first(); let data = kept && JSON.parse(kept.json);
-  if (!kept || now - kept.at > FRESH) try { data = await ranking(env); await env.DB.prepare('INSERT INTO cache (key, json, at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET json = ?2, at = ?3').bind('clanes', JSON.stringify(data), now).run(); } catch (e) { if (!data) throw e; console.error('Clasificación: ' + e.message); }
-  return { clan: seat(person), ...(person.admin && { todos: true }), batallas: data.batallas, heroes: data.list.filter(h => person.admin || h.clan === person.clan).map(({ page, ...h }) => ({ ...h, yo: page === person.page })) };
+  const now = Date.now(), kept = await env.DB.prepare('SELECT json, at FROM cache WHERE key = ?').bind('clanes.v2').first(); let data = kept && JSON.parse(kept.json);
+  if (!kept || now - kept.at > FRESH) try { data = await ranking(env); await env.DB.prepare('INSERT INTO cache (key, json, at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET json = ?2, at = ?3').bind('clanes.v2', JSON.stringify(data), now).run(); } catch (e) { if (!data) throw e; console.error('Clasificación: ' + e.message); }
+  const mine = l => l.filter(h => person.admin || h.clan === person.clan).map(({ page, ...h }) => ({ ...h, yo: page === person.page }));
+  return { clan: seat(person), ...(person.admin && { todos: true }), batallas: data.batallas, heroes: mine(data.list), ...((person.admin || person.leader) && { equipo: mine(data.team) }) };
 }

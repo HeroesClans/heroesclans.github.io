@@ -16,7 +16,7 @@ async function world() {
     w.calls++; if (w.down) return new Response('', { status: 503 }); const b = JSON.parse(i.body || '{}'), f = JSON.stringify(b.filter ?? {}), list = l => Response.json({ results: l, has_more: false });
     if (u.includes('7a6eaaf0')) return list([['n1', 'uno'], ['n2', 'dos'], ['n9', 'vieja']].map(([id, web]) => ({ id, properties: { 'ID web': { rich_text: txt(web) } } })));
     if (u.includes('9bac9d1196') || u.includes('9f27')) { assert.ok(f.includes('Prueba válida')); return list(w.regs.filter(r => r.ok && (f.includes('Héroe') ? f.includes(`"${r.who}"`) : f.includes(`"${r.battle}"`))).map(r => ({ properties: { 'Héroe': { relation: [{ id: r.who }] }, Batalla: { relation: [{ id: r.battle }] }, Resultado: { number: r.n } } }))); }
-    return list(w.people.map(([id, name, clan]) => ({ id, properties: { 'Nombre Skool': { title: txt(name) }, Alias: { rich_text: [] }, Clan: { select: clan && { name: clan } }, 'Salió el': { date: w.left[id] ? { start: w.left[id] } : null }, 'Código': { formula: { string: 'SECRETO' + id } } } })));
+    return list(w.people.map(([id, name, clan]) => ({ id, properties: { 'Nombre Skool': { title: txt(name) }, Alias: { rich_text: [] }, Clan: { select: clan && { name: clan } }, 'Salió el': { date: w.left[id] ? { start: w.left[id] } : null }, 'Código': { formula: { string: 'SECRETO' + id } }, 'Líder de clan': { checkbox: w.leader === id } } })));
   };
   for (const [id, name, clan] of w.people) { env.DB.raw.prepare('INSERT INTO people (id, google_sub, page, code_hash, name, clan, checked, created) VALUES (?,?,?,?,?,?,?,0)').run('u-' + id, 'g' + id, id, 'h', name, clan, Date.now() + 9e8); env.DB.raw.prepare('INSERT INTO sessions VALUES (?,?,?)').run(await hash(id.padEnd(43, 'a')), 'u-' + id, Date.now() + 9e8); }
   w.call = async (who, path, body) => { const r = await worker.fetch(new Request('https://w.test' + path, { method: body ? 'POST' : 'GET', headers: { Origin: 'https://web.test', ...(who && { Authorization: 'Bearer ' + who.padEnd(43, 'a') }) }, body: body && JSON.stringify(body) }), env); return { status: r.status, ...await r.json() }; };
@@ -62,6 +62,11 @@ scene('quien administra ve los cuatro clanes, pero solo sus propios hábitos', a
   w.env.DB.raw.exec("UPDATE people SET admin = 1 WHERE id = 'u-p4'"); await w.save('p1', habit('h1'));
   const r = await w.call('p4', '/clan'); assert.equal(r.todos, true); assert.deepEqual(r.heroes.map(h => [h.alias, h.clan]), [['Nova', 'Vega'], ['Luna', 'Vega'], ['Atlas', 'Sirius']]); assert.equal((await w.call('p1', '/clan')).todos, undefined);
   const { status, perfil } = await w.save('p4', habit('a1')); assert.equal(status, 200); assert.deepEqual([perfil.clan, perfil.habits.map(h => h.id)], ['sirius', ['a1']]);
+});
+scene('quien lidera ve quién de su clan ha entregado, sin cifras sin publicar', async w => {
+  w.env.DB.raw.exec("UPDATE people SET leader = 1, led = '[11,12]' WHERE id = 'u-p1'"); w.leader = 'p1'; const r = await w.call('p1', '/clan');
+  assert.deepEqual(r.equipo.map(h => [h.alias, h.hecho, !!h.lider]), [['Nova', [true, true], true], ['Luna', [true, false], false]]); assert.ok(!/70|Atlas|"p\d"/.test(JSON.stringify(r)));
+  const b = await w.call('p2', '/clan'); assert.equal(b.equipo, undefined); assert.equal(b.heroes[0].lider, true); const { persona } = await w.call('p1', '/yo'); assert.deepEqual([persona.lider, persona.temporadas], [true, [11, 12]]); assert.equal((await w.call('p2', '/yo')).persona.lider, undefined);
 });
 scene('la clasificación se guarda un rato, aguanta una caída y no enseña a quien se fue', async w => {
   await w.call('p1', '/clan'); const n = w.calls; await w.call('p2', '/clan'); assert.equal(w.calls, n);

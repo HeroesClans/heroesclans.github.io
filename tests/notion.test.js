@@ -39,6 +39,10 @@ test('Notion: estrenar temporada empieza de cero', () => {
   assert.equal(data.season.season, 13); assert.equal(data.battles.length, 1); assert.equal(data.season.rounds.length, 4); assert.equal(headline(standings(data.season), 4), 'Los cuatro empiezan de cero');
 });
 test('Notion: lee el formato de su API', () => assert.deepEqual(simplify({ id: 'x', properties: { A: { type: 'title', title: [{ plain_text: 'Deep ' }, { plain_text: 'work' }] }, B: { type: 'rich_text', rich_text: [] }, C: { type: 'date', date: { start: '2027-02-10T09:00:00.000+01:00', end: null } }, D: { type: 'relation', relation: [{ id: 'y' }] }, E: { type: 'checkbox', checkbox: true }, F: { type: 'number', number: 0 }, G: { type: 'select', select: null }, H: { type: 'url', url: null } } }), { key: 'x', A: 'Deep work', B: null, C: { start: '2027-02-10', end: null }, D: ['y'], E: true, F: 0, G: null, H: null }));
+test('Notion: las temporadas de quien lidera salen de su ficha, sin su nombre', () => {
+  const r = run(s => { s.heroes = [{ key: 'a', 'Nombre Skool': 'REAL', Clan: 'Vega', 'Líder de clan': true, 'Temporadas de líder': ['T12', 'T9'] }]; }); const vega = r.data.clans.find(c => c.id === 'vega');
+  assert.deepEqual(vega.led, [9, 12]); assert.equal(r.data.clans[0].led, undefined); assert.ok(!/REAL/.test(JSON.stringify(r)));
+});
 test('Notion: en la clasificación interna solo sale quien lo acepta, con su alias', () => {
   const add = (s, extra = []) => {
     const m = bat(s, 3).key, p = bat(s, 4).key; const h = (key, x) => ({ key, 'Nombre Skool': 'REAL ' + key, Clan: 'Vega', Alias: 'Nova', 'Mostrar en web': true, ...x }), r = (hero, b, n, ok = true) => ({ 'Héroe': [hero], Batalla: [b], Resultado: n, 'Prueba válida': ok });
@@ -48,4 +52,5 @@ test('Notion: en la clasificación interna solo sale quien lo acepta, con su ali
   r = run(s => add(s, [['a', bat(s, 3).key, 40]])); assert.deepEqual(r.data.heroes, []); assert.match(r.warn.at(-1), /dos pruebas/); assert.ok(!/REAL|Nova/.test(r.warn.join()));
   r = run(s => add(s, [['a', bat(s, 1).key, 5, false]])); assert.equal(r.data.heroes[0].results[0], null);
   assert.equal(rankPeople(r.data.heroes, -1, 4)[0].score, 50);
+  assert.equal(rankPeople([{ alias: 'Nova', results: [1], lider: true }], -1, 1)[0].lider, true);
 });

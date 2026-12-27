@@ -18,7 +18,7 @@ const ago = n => { const d = new Date(dayIn('Europe/Madrid') + 'T12:00:00Z'); d.
 function world() {
   const env = { ALLOWED_ORIGIN: 'https://web.test', NOTION_API_KEY: 'x', GOOGLE_CLIENT_ID: 'cliente', CONFIG_URL: 'https://web.test/c', DB: d1() }, real = globalThis.fetch, log = console.error; console.error = () => {};
   const w = { env, down: false, sent: [], heroes: [{ id: 'p1', name: 'Nova Íñiguez', code: 'ABCD123456', clan: 'Vega', left: null }, { id: 'p2', name: 'Otra Persona', code: 'ZZZZ999999', clan: null, left: null }] };
-  const page = h => ({ id: h.id, in_trash: !!h.trash, properties: { 'Nombre Skool': { title: [{ plain_text: h.name }] }, Alias: { rich_text: [] }, Clan: { select: h.clan && { name: h.clan } }, 'Salió el': { date: h.left && { start: h.left } }, Administrador: { checkbox: !!h.admin }, 'Código': { formula: { type: 'string', string: h.code } } } });
+  const page = h => ({ id: h.id, in_trash: !!h.trash, properties: { 'Nombre Skool': { title: [{ plain_text: h.name }] }, Alias: { rich_text: [] }, Clan: { select: h.clan && { name: h.clan } }, 'Salió el': { date: h.left && { start: h.left } }, Administrador: { checkbox: !!h.admin }, 'Líder de clan': { checkbox: !!h.leader }, 'Temporadas de líder': { multi_select: (h.led ?? []).map(name => ({ name })) }, 'Código': { formula: { type: 'string', string: h.code } } } });
   globalThis.fetch = async (u, i = {}) => {
     if (/certs$/.test(u)) return Response.json({ keys: [jwk] }); if (u === env.CONFIG_URL) return Response.json({ proofs: { battles: [{ id: 'c1t1-b1', inicio: '2020-01-01', fin: '2999-01-01' }] } });
     if (w.down) return new Response('', { status: 503 }); const path = new URL(u).pathname.replace('/v1', '');
@@ -73,6 +73,8 @@ scene('quien administra conserva el acceso, no cuenta para un clan y deja de ser
   h.left = null; h.admin = false; w.stale(); r = await w.call('/yo', null, { bearer: t }); assert.deepEqual([r.persona.admin, r.persona.clan], [undefined, null]);
   h.admin = true; w.stale(); assert.equal((await w.call('/yo', null, { bearer: t })).persona.admin, true); h.trash = true; w.stale(); assert.equal((await w.call('/yo', null, { bearer: t })).codigo, 'fuera');
   assert.equal((await w.link('g1')).persona.admin, undefined);
+  Object.assign(w.heroes[0], { leader: true, led: ['T12', 'T9'] }); r = await w.link('g1'); assert.deepEqual([r.persona.lider, r.persona.temporadas], [true, [9, 12]]);
+  w.heroes[0].leader = false; w.stale(); r = await w.call('/yo', null, { bearer: r.token }); assert.deepEqual([r.persona.lider, r.persona.temporadas], [undefined, [9, 12]], 'deja de liderar y conserva sus temporadas');
 });
 scene('borrar la fila quita el acceso', async w => { const { token: t } = await w.link('g1'); w.heroes[0].trash = true; w.stale(); assert.equal((await w.call('/yo', null, { bearer: t })).codigo, 'fuera'); w.heroes.shift(); w.stale(); assert.equal((await w.call('/yo', null, { bearer: t })).codigo, 'fuera'); });
 scene('cambiar el código cierra la cuenta anterior y permite unir otra', async w => {
