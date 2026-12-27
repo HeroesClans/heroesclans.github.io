@@ -6,8 +6,8 @@ compatibility_date = "2026-12-01"
 ALLOWED_ORIGIN = "https://heroesclans.github.io"
 # De aquí salen las fechas de cada batalla y, con ellas, cuál está abierta.
 CONFIG_URL = "https://heroesclans.github.io/data/config.json"
-# Identificador público de la web en Google. Vacío: nadie puede entrar todavía.
-GOOGLE_CLIENT_ID = ""
+# Identificador público de la web en Google..
+GOOGLE_CLIENT_ID = "1005835648168-ugk1hcf6sp5sn49qnq38q0u9877915hv.apps.googleusercontent.com"
 
 # Cuentas y sesiones. El identificador lo da `wrangler d1 create heroesclans`.
 [[d1_databases]]
