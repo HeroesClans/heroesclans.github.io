@@ -3,6 +3,6 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-ALLOWED_ORIGIN = "https://CAMBIAR.github.io"
+ALLOWED_ORIGIN = "https://heroesclans.github.io"
 # De aquí salen las fechas de cada batalla y, con ellas, cuál está abierta.
-CONFIG_URL = "https://CAMBIAR.github.io/data/config.json"
+CONFIG_URL = "https://heroesclans.github.io/data/config.json"
